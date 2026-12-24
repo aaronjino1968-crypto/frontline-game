@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#080c11">
+<meta name="description" content="ORBIT AR - Interactive camera experience">
+<title>ORBIT AR 0.2</title>
+
+<style>
+:root{
+ --bg:#080c11;
+ --panel:#111a20;
+ --accent:#a8e8d7;
+ --text:#f4f7f7;
+ --muted:#8b999f;
+}
+*{
+ box-sizing:border-box;
+ margin:0;
+ padding:0;
+ -webkit-tap-highlight-color:transparent;
+}
+html,body{
+ width:100%;
+ height:100%;
+ overflow:hidden;
+ background:var(--bg);
+ color:var(--text);
+ font-family:Arial,Helvetica,sans-serif;
+ user-select:none;
+}
+body{
+ height:100dvh;
+}
+button{
+ font-family:inherit;
+ cursor:pointer;
+}
+#camera{
+ position:fixed;
+ inset:0;
+ width:100%;
+ height:100%;
+ object-fit:cover;
+ z-index:0;
+ background:#101820;
+}
+#camera.hidden-camera{
+ visibility:hidden;
+}
+.shade{
+ position:fixed;
+ inset:0;
+ z-index:1;
+ pointer-events:none;
+ background:linear-gradient(
+ 180deg,#0009 0%,transparent 23%,
+ transparent 68%,#000a 100%);
+}
+header{
+ position:absolute;
+ top:0;
+ left:0;
+ right:0;
+ z-index:5;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ padding:calc(17px + env(safe-area-inset-top)) 18px 12px;
+ pointer-events:none;
+}
+.brand{
+ font-size:20px;
+ font-weight:800;
+ letter-spacing:5px;
+}
+.version{
+ margin-top:5px;
+ color:#a0abad;
+ font-size:9px;
+ letter-spacing:2px;
+}
+.status{
+ border:1px solid #ffffff30;
+ background:#101820d9;
+ border-radius:30px;
+ padding:9px 12px;
+ color:#d4e5df;
+ font-size:9px;
+ letter-spacing:1px;
+}
+#scene{
+ position:absolute;
+ inset:0;
+ z-index:3;
+ overflow:hidden;
+ perspective:800px;
+ pointer-events:none;
+}
+.object{
+ position:absolute;
+ width:72px;
+ height:72px;
+ display:grid;
+ place-items:center;
+ border:1px solid #a8e8d7;
+ border-radius:19px;
+ background:#142c2bc9;
+ color:#c0ffef;
+ font-size:30px;
+ box-shadow:
+ 0 0 25px #59d9bb55,
+ inset 0 0 15px #59d9bb30;
+ transform:translate(-50%,-50%);
+ animation:float 3s ease-in-out infinite;
+ pointer-events:auto;
+ cursor:pointer;
+ touch-action:manipulation;
+}
+.object:active{
+ transform:translate(-50%,-50%) scale(.85);
+}
+@keyframes float{
+ 0%,100%{margin-top:0}
+ 50%{margin-top:-12px}
+}
+#score{
+ position:absolute;
+ top:calc(95px + env(safe-area-inset-top));
+ right:17px;
+ z-index:5;
+ min-width:90px;
+ padding:12px 15px;
+ border-radius:13px;
+ border:1px solid #ffffff27;
+ background:#101820d9;
+}
+.score-label{
+ color:#a5b0b1;
+ font-size:9px;
+ letter-spacing:2px;
+}
+#points{
+ margin-top:5px;
+ font-size:25px;
+ font-weight:700;
+}
+#message{
+ position:absolute;
+ top:46%;
+ left:50%;
+ width:85%;
+ transform:translate(-50%,-50%);
+ z-index:4;
+ text-align:center;
+ font-size:12px;
+ font-weight:700;
+ letter-spacing:2px;
+ text-shadow:0 2px 10px #000;
+ pointer-events:none;
+}
+#message small{
+ display:block;
+ margin-top:9px;
+ color:#e0e5e4;
+ font-size:10px;
+ font-weight:400;
+ letter-spacing:1px;
+ line-height:1.6;
+}
+#panel{
+ position:absolute;
+ bottom:0;
+ left:0;
+ right:0;
+ z-index:6;
+ padding:20px 15px calc(20px + env(safe-area-inset-bottom));
+ background:linear-gradient(transparent,#080c11f0 30%);
+}
+.info{
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ margin-bottom:13px;
+ color:#aab6b5;
+ font-size:9px;
+ letter-spacing:1.5px;
+}
+.controls{
+ display:grid;
+ grid-template-columns:1fr 1fr 1.3fr;
+ gap:9px;
+}
+.btn{
+ min-height:49px;
+ border-radius:12px;
+ border:1px solid #ffffff29;
+ background:#172126ee;
+ color:#fff;
+ font-size:10px;
+ font-weight:700;
+ letter-spacing:1px;
+}
+.btn.primary{
+ background:var(--accent);
+ color:#10221d;
+ border-color:var(--accent);
+}
+.btn:active{
+ opacity:.7;
+ transform:scale(.97);
+}
+#permission{
+ position:fixed;
+ inset:0;
+ z-index:20;
+ display:flex;
+ flex-direction:column;
+ align-items:center;
+ justify-content:center;
+ padding:28px;
+ text-align:center;
+ background:var(--bg);
+}
+#permission h1{
+ font-size:34px;
+ letter-spacing:8px;
+}
+.permission-sub{
+ margin-top:12px;
+ color:var(--accent);
+ font-size:10px;
+ letter-spacing:3px;
+}
+.permission-desc{
+ max-width:330px;
+ margin:28px 0;
+ color:#9aa8aa;
+ font-size:13px;
+ line-height:1.9;
+}
+.start-btn{
+ width:100%;
+ max-width:250px;
+ min-height:53px;
+ border:0;
+ border-radius:12px;
+ background:var(--accent);
+ color:#10221d;
+ font-size:12px;
+ font-weight:800;
+ letter-spacing:2px;
+}
+#error{
+ max-width:340px;
+ margin-top:20px;
+ color:#f1a99f;
+ font-size:12px;
+ line-height:1.7;
+}
+#permission.hidden{
+ display:none;
+}
+#toast{
+ position:absolute;
+ top:calc(160px + env(safe-area-inset-top));
+ left:50%;
+ transform:translateX(-50%);
+ z-index:12;
+ padding:11px 16px;
+ border:1px solid #ffffff30;
+ border-radius:30px;
+ background:#111a20ed;
+ font-size:11px;
+ color:#d8eee6;
+ white-space:nowrap;
+ pointer-events:none;
+ opacity:0;
+ transition:opacity .2s;
+}
+#toast.show{
+ opacity:1;
+}
+@media(max-height:500px){
+ header{padding-top:10px}
+ #score{top:70px}
+ #panel{padding-bottom:10px}
+ #message{top:43%}
+ .btn{min-height:42px}
+}
+@media(orientation:portrait){
+ #panel{padding-left:12px;padding-right:12px}
+ .object{width:64px;height:64px}
+}
+</style>
+</head>
+
+<body>
+
+<video id="camera" autoplay muted playsinline></video>
+<div class="shade"></div>
+
+<header>
+ <div>
+  <div class="brand">ORBIT AR</div>
+  <div class="version">INTERACTIVE EXPERIENCE / 0.2</div>
+ </div>
+ <div class="status" id="status">CAMERA OFFLINE</div>
+</header>
+
+<div id="score">
+ <div class="score-label">COLLECTED</div>
+ <div id="points">000</div>
+</div>
+
+<div id="scene"></div>
+
+<div id="message">
+ ORBIT EXPERIENCE
+ <small>Discover and collect virtual objects.</small>
+</div>
+
+<div id="toast"></div>
+
+<div id="panel">
+ <div class="info">
+  <span id="mode">EXPLORATION MODE</span>
+  <span id="objectTotal">OBJECTS: 00</span>
+ </div>
+
+ <div class="controls">
+  <button class="btn" id="resetBtn">RESET</button>
+  <button class="btn" id="cameraBtn">PAUSE</button>
+  <button class="btn primary" id="addBtn">ADD OBJECT</button>
+ </div>
+</div>
+
+<div id="permission">
+ <h1>ORBIT AR</h1>
+ <div class="permission-sub">AUGMENTED REALITY EXPERIENCE</div>
+
+ <p class="permission-desc">
+  An interactive camera experience.<br><br>
+  Camera permission is required to display virtual objects over your live camera view.
+  Camera footage is not uploaded by this prototype.
+ </p>
+
+ <button class="start-btn" id="startBtn">
+  START EXPERIENCE
+ </button>
+
+ <div id="error"></div>
+</div>
+
+<script>
+"use strict";
+
+const video = document.getElementById("camera");
+const scene = document.getElementById("scene");
+const statusEl = document.getElementById("status");
+const pointsEl = document.getElementById("points");
+const permission = document.getElementById("permission");
+const errorEl = document.getElementById("error");
+const message = document.getElementById("message");
+const toast = document.getElementById("toast");
+
+let stream = null;
+let score = 0;
+let cameraOn = false;
+let objectCount = 0;
+let currentFacing = "environment";
+let toastTimer = null;
+let started = false;
+
+function secureCheck(){
+ if(!window.isSecureContext){
+  throw new Error(
+   "This page is not secure. Open the GitHub Pages HTTPS website in Chrome or Safari. Acode local preview may block camera access."
+  );
+ }
+
+ if(!navigator.mediaDevices ||
+    !navigator.mediaDevices.getUserMedia){
+  throw new Error(
+   "Camera API is unavailable. Use an updated Chrome or Safari browser."
+  );
+ }
+}
+
+async function startCamera(){
+
+ errorEl.textContent = "";
+ document.getElementById("startBtn").disabled = true;
+ document.getElementById("startBtn").textContent = "CONNECTING...";
+
+ try{
+
+  secureCheck();
+
+  if(stream){
+   stopCamera();
+  }
+
+  let newStream;
+
+  try{
+   newStream = await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{
+     facingMode:{ideal:currentFacing},
+     width:{ideal:1280},
+     height:{ideal:720}
+    }
+   });
+  }catch(firstError){
+
+   if(firstError.name === "OverconstrainedError"){
+    newStream = await navigator.mediaDevices.getUserMedia({
+     audio:false,
+     video:true
+    });
+   }else{
+    throw firstError;
+   }
+  }
+
+  stream = newStream;
+  video.srcObject = stream;
+
+  await video.play();
+
+  cameraOn = true;
+  started = true;
+
+  video.classList.remove("hidden-camera");
+
+  permission.classList.add("hidden");
+
+  statusEl.textContent = "CAMERA ACTIVE";
+  document.getElementById("cameraBtn").textContent = "PAUSE";
+
+  errorEl.textContent = "";
+
+  if(objectCount === 0){
+   spawnInitial();
+  }
+
+  updateInterface();
+  showToast("CAMERA CONNECTED");
+
+ }catch(error){
+
+  console.error("Camera error:",error);
+
+  stopCamera();
+
+  errorEl.textContent = friendlyError(error);
+
+ }finally{
+
+  document.getElementById("startBtn").disabled = false;
+  document.getElementById("startBtn").textContent =
+   "START EXPERIENCE";
+ }
+}
+
+function friendlyError(error){
+
+ switch(error.name){
+
+  case "NotAllowedError":
+   return "Camera permission denied. Open your browser settings and allow camera access for this website.";
+
+  case "NotFoundError":
+   return "No camera was found on this device.";
+
+  case "NotReadableError":
+   return "Camera is being used by another app. Close other camera apps and try again.";
+
+  case "SecurityError":
+   return "Browser security blocked the camera. Use an HTTPS website.";
+
+  case "OverconstrainedError":
+   return "The requested camera settings are unavailable.";
+
+  default:
+   return error.message || "Camera could not start. Please try again.";
+ }
+}
+
+function stopCamera(){
+
+ if(stream){
+  stream.getTracks().forEach(track=>{
+   track.stop();
+  });
+ }
+
+ stream = null;
+ video.srcObject = null;
+ cameraOn = false;
+}
+
+function toggleCamera(){
+
+ if(!stream){
+  showToast("START THE CAMERA FIRST");
+  return;
+ }
+
+ cameraOn = !cameraOn;
+
+ video.classList.toggle("hidden-camera",!cameraOn);
+
+ statusEl.textContent = cameraOn
+  ? "CAMERA ACTIVE"
+  : "CAMERA PAUSED";
+
+ document.getElementById("cameraBtn").textContent =
+  cameraOn ? "PAUSE" : "RESUME";
+}
+
+async function switchCamera(){
+
+ if(!started){
+  showToast("START THE CAMERA FIRST");
+  return;
+ }
+
+ currentFacing =
+  currentFacing === "environment"
+  ? "user"
+  : "environment";
+
+ const oldStream = stream;
+
+ try{
+
+  const newStream =
+   await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{
+     facingMode:{ideal:currentFacing}
+    }
+   });
+
+  stream = newStream;
+  video.srcObject = newStream;
+
+  await video.play();
+
+  if(oldStream){
+   oldStream.getTracks().forEach(t=>t.stop());
+  }
+
+  cameraOn = true;
+  video.classList.remove("hidden-camera");
+
+  statusEl.textContent = "CAMERA ACTIVE";
+  showToast(currentFacing === "user"
+   ? "FRONT CAMERA"
+   : "REAR CAMERA");
+
+ }catch(error){
+
+  currentFacing =
+   currentFacing === "environment"
+   ? "user"
+   : "environment";
+
+  showToast("CAMERA SWITCH FAILED");
+
+  console.error(error);
+ }
+}
+
+function spawnInitial(){
+ for(let i=0;i<3;i++){
+  spawnObject();
+ }
+}
+
+function spawnObject(){
+
+ if(!started || !stream){
+  showToast("START THE CAMERA FIRST");
+  return;
+ }
+
+ if(objectCount >= 12){
+  setMessage(
+   "OBJECT LIMIT REACHED",
+   "Collect objects or reset the experience."
+  );
+  return;
+ }
+
+ const el = document.createElement("button");
+
+ el.type = "button";
+ el.className = "object";
+ el.textContent = "✧";
+ el.setAttribute("aria-label","Collect virtual object");
+
+ const x = 12 + Math.random()*76;
+ const y = 19 + Math.random()*58;
+
+ el.style.left = x + "%";
+ el.style.top = y + "%";
+ el.style.animationDelay = Math.random()*2 + "s";
+
+ el.addEventListener("click",function(){
+
+  score += 10;
+  objectCount--;
+
+  pointsEl.textContent =
+   String(score).padStart(3,"0");
+
+  el.remove();
+
+  updateInterface();
+
+  setMessage(
+   "OBJECT COLLECTED",
+   "+10 POINTS"
+  );
+
+  showToast("+10 POINTS");
+ });
+
+ scene.appendChild(el);
+
+ objectCount++;
+ updateInterface();
+}
+
+function updateInterface(){
+
+ document.getElementById("objectTotal").textContent =
+  "OBJECTS: " + String(objectCount).padStart(2,"0");
+}
+
+function setMessage(title,description){
+
+ message.innerHTML = "";
+
+ const heading = document.createElement("span");
+ heading.textContent = title;
+
+ const small = document.createElement("small");
+ small.textContent = description;
+
+ message.appendChild(heading);
+ message.appendChild(small);
+}
+
+function resetGame(){
+
+ if(!started || !stream){
+  showToast("START THE CAMERA FIRST");
+  return;
+ }
+
+ score = 0;
+ objectCount = 0;
+
+ pointsEl.textContent = "000";
+
+ scene.replaceChildren();
+
+ spawnInitial();
+
+ setMessage(
+  "ORBIT EXPERIENCE",
+  "Discover and collect virtual objects."
+ );
+
+ updateInterface();
+
+ showToast("EXPERIENCE RESET");
+}
+
+function showToast(text){
+
+ toast.textContent = text;
+ toast.classList.add("show");
+
+ clearTimeout(toastTimer);
+
+ toastTimer = setTimeout(()=>{
+  toast.classList.remove("show");
+ },1800);
+}
+
+document.getElementById("startBtn")
+ .addEventListener("click",startCamera);
+
+document.getElementById("addBtn")
+ .addEventListener("click",spawnObject);
+
+document.getElementById("resetBtn")
+ .addEventListener("click",resetGame);
+
+document.getElementById("cameraBtn")
+ .addEventListener("click",toggleCamera);
+
+// Double-tap brand to switch camera.
+document.querySelector(".brand")
+ .addEventListener("dblclick",switchCamera);
+
+document.addEventListener("visibilitychange",()=>{
+
+ if(document.hidden && stream){
+
+  stopCamera();
+
+  statusEl.textContent = "CAMERA STOPPED";
+  document.getElementById("cameraBtn").textContent = "PAUSE";
+
+  permission.classList.remove("hidden");
+
+  document.getElementById("startBtn").textContent =
+   "RESTART EXPERIENCE";
+
+  showToast("CAMERA STOPPED");
+ }
+});
+
+window.addEventListener("pagehide",stopCamera);
+
+updateInterface();
+</script>
+
+</body>
+</html>
