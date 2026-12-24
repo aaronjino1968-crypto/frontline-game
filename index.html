@@ -3,735 +3,656 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#080c11">
-<meta name="description" content="ORBIT AR - Interactive camera experience">
-<title>ORBIT AR 0.2</title>
+<meta name="theme-color" content="#050a12">
+<title>ORBIT AR — Live Arena</title>
 
 <style>
 :root{
- --bg:#080c11;
- --panel:#111a20;
- --accent:#a8e8d7;
- --text:#f4f7f7;
- --muted:#8b999f;
+  --bg:#050a12;
+  --panel:rgba(8,16,27,.78);
+  --line:rgba(126,210,255,.2);
+  --cyan:#65e5ff;
+  --white:#eaf8ff;
+  --muted:#8297a8;
 }
-*{
- box-sizing:border-box;
- margin:0;
- padding:0;
- -webkit-tap-highlight-color:transparent;
-}
+*{box-sizing:border-box}
 html,body{
- width:100%;
- height:100%;
- overflow:hidden;
- background:var(--bg);
- color:var(--text);
- font-family:Arial,Helvetica,sans-serif;
- user-select:none;
+  width:100%;height:100%;margin:0;overflow:hidden;
+  background:var(--bg);color:var(--white);
+  font-family:Arial,Helvetica,sans-serif;
+  touch-action:manipulation;
 }
-body{
- height:100dvh;
-}
-button{
- font-family:inherit;
- cursor:pointer;
-}
+button{font:inherit;color:inherit}
 #camera{
- position:fixed;
- inset:0;
- width:100%;
- height:100%;
- object-fit:cover;
- z-index:0;
- background:#101820;
+  position:fixed;inset:0;width:100%;height:100%;
+  object-fit:cover;background:#08111c;
 }
-#camera.hidden-camera{
- visibility:hidden;
+#effects{
+  position:fixed;inset:0;width:100%;height:100%;
+  pointer-events:none;
 }
 .shade{
- position:fixed;
- inset:0;
- z-index:1;
- pointer-events:none;
- background:linear-gradient(
- 180deg,#0009 0%,transparent 23%,
- transparent 68%,#000a 100%);
+  position:fixed;inset:0;pointer-events:none;
+  background:linear-gradient(180deg,rgba(0,0,0,.48),transparent 25%,transparent 65%,rgba(0,0,0,.55));
 }
-header{
- position:absolute;
- top:0;
- left:0;
- right:0;
- z-index:5;
- display:flex;
- justify-content:space-between;
- align-items:center;
- padding:calc(17px + env(safe-area-inset-top)) 18px 12px;
- pointer-events:none;
+#app{position:fixed;inset:0;pointer-events:none}
+.panel{
+  background:var(--panel);
+  border:1px solid var(--line);
+  border-radius:15px;
+  backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  box-shadow:0 8px 30px rgba(0,0,0,.2);
 }
-.brand{
- font-size:20px;
- font-weight:800;
- letter-spacing:5px;
+.topbar{
+  position:absolute;top:env(safe-area-inset-top,10px);
+  left:12px;right:12px;
+  display:flex;align-items:center;justify-content:space-between;
+  gap:8px;
 }
-.version{
- margin-top:5px;
- color:#a0abad;
- font-size:9px;
- letter-spacing:2px;
-}
+.brand{padding:10px 13px;min-width:140px}
+.brand strong{display:block;font-size:13px;letter-spacing:2.5px}
+.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.8px;margin-top:4px}
 .status{
- border:1px solid #ffffff30;
- background:#101820d9;
- border-radius:30px;
- padding:9px 12px;
- color:#d4e5df;
- font-size:9px;
- letter-spacing:1px;
+  padding:10px 12px;display:flex;align-items:center;gap:7px;
+  font-size:10px;letter-spacing:1px;color:#c7e7f5;
 }
-#scene{
- position:absolute;
- inset:0;
- z-index:3;
- overflow:hidden;
- perspective:800px;
- pointer-events:none;
+.dot{
+  width:7px;height:7px;border-radius:50%;
+  background:#ffbd63;box-shadow:0 0 10px #ffbd63;
 }
-.object{
- position:absolute;
- width:72px;
- height:72px;
- display:grid;
- place-items:center;
- border:1px solid #a8e8d7;
- border-radius:19px;
- background:#142c2bc9;
- color:#c0ffef;
- font-size:30px;
- box-shadow:
- 0 0 25px #59d9bb55,
- inset 0 0 15px #59d9bb30;
- transform:translate(-50%,-50%);
- animation:float 3s ease-in-out infinite;
- pointer-events:auto;
- cursor:pointer;
- touch-action:manipulation;
+.dot.live{background:#66efba;box-shadow:0 0 10px #66efba}
+.stats{
+  position:absolute;top:76px;left:12px;
+  display:flex;gap:8px;
 }
-.object:active{
- transform:translate(-50%,-50%) scale(.85);
+.stat{padding:9px 13px;min-width:82px}
+.stat small{display:block;font-size:9px;letter-spacing:1.5px;color:var(--muted)}
+.stat strong{display:block;font-size:19px;margin-top:4px;font-weight:600}
+#timer{color:var(--cyan)}
+.center-message{
+  position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  text-align:center;width:90%;max-width:300px;
+  color:#d9f5ff;text-shadow:0 2px 15px #000;
+  opacity:0;transition:opacity .25s;
 }
-@keyframes float{
- 0%,100%{margin-top:0}
- 50%{margin-top:-12px}
+.center-message.show{opacity:1}
+.center-message strong{font-size:12px;letter-spacing:2px}
+.center-message p{font-size:11px;color:#b4cbd9;line-height:1.5}
+.bottom{
+  position:absolute;left:12px;right:12px;
+  bottom:calc(12px + env(safe-area-inset-bottom,0px));
+  display:flex;align-items:flex-end;justify-content:space-between;gap:9px;
 }
-#score{
- position:absolute;
- top:calc(95px + env(safe-area-inset-top));
- right:17px;
- z-index:5;
- min-width:90px;
- padding:12px 15px;
- border-radius:13px;
- border:1px solid #ffffff27;
- background:#101820d9;
+.hint{
+  padding:11px 13px;max-width:48%;
+  font-size:9px;line-height:1.5;letter-spacing:1px;
+  color:#b5c9d8;
 }
-.score-label{
- color:#a5b0b1;
- font-size:9px;
- letter-spacing:2px;
+.controls{display:flex;gap:7px;pointer-events:auto}
+.control{
+  border:1px solid var(--line);
+  background:rgba(8,18,30,.88);
+  border-radius:12px;padding:12px 13px;
+  min-width:48px;min-height:44px;
+  font-size:10px;letter-spacing:1px;
+  cursor:pointer;
 }
-#points{
- margin-top:5px;
- font-size:25px;
- font-weight:700;
+.control:active{transform:scale(.96)}
+.control.primary{
+  background:rgba(36,142,178,.25);
+  border-color:rgba(101,229,255,.55);
+  color:#b9f4ff;
 }
-#message{
- position:absolute;
- top:46%;
- left:50%;
- width:85%;
- transform:translate(-50%,-50%);
- z-index:4;
- text-align:center;
- font-size:12px;
- font-weight:700;
- letter-spacing:2px;
- text-shadow:0 2px 10px #000;
- pointer-events:none;
+.control:disabled{opacity:.4}
+#startScreen{
+  position:fixed;inset:0;z-index:10;
+  display:flex;align-items:center;justify-content:center;
+  padding:22px;background:rgba(3,8,15,.88);
 }
-#message small{
- display:block;
- margin-top:9px;
- color:#e0e5e4;
- font-size:10px;
- font-weight:400;
- letter-spacing:1px;
- line-height:1.6;
+.start-card{
+  width:100%;max-width:360px;padding:26px;
+  border:1px solid var(--line);border-radius:20px;
+  background:linear-gradient(145deg,#101d2b,#07101b);
+  text-align:center;
 }
-#panel{
- position:absolute;
- bottom:0;
- left:0;
- right:0;
- z-index:6;
- padding:20px 15px calc(20px + env(safe-area-inset-bottom));
- background:linear-gradient(transparent,#080c11f0 30%);
+.logo{
+  width:66px;height:66px;margin:0 auto 20px;
+  border:1px solid rgba(101,229,255,.5);
+  border-radius:50%;display:grid;place-items:center;
+  color:var(--cyan);font-size:27px;
+  box-shadow:0 0 35px rgba(40,190,255,.12),inset 0 0 20px rgba(40,190,255,.1);
 }
-.info{
- display:flex;
- justify-content:space-between;
- align-items:center;
- margin-bottom:13px;
- color:#aab6b5;
- font-size:9px;
- letter-spacing:1.5px;
+.start-card h1{font-size:21px;letter-spacing:4px;margin:0}
+.start-card .version{font-size:10px;color:var(--muted);letter-spacing:2px;margin-top:8px}
+.start-card p{font-size:12px;line-height:1.7;color:#9eb3c3;margin:22px 0}
+.start-button{
+  width:100%;padding:15px;border:1px solid rgba(101,229,255,.5);
+  border-radius:12px;background:rgba(45,167,205,.2);
+  color:#d9f9ff;font-weight:700;font-size:11px;letter-spacing:2px;
 }
-.controls{
- display:grid;
- grid-template-columns:1fr 1fr 1.3fr;
- gap:9px;
+.note{font-size:10px!important;color:#728b9e!important;margin-bottom:0!important}
+#permissionError{
+  display:none;color:#ffb9a7;font-size:11px;line-height:1.5;margin-top:14px;
 }
-.btn{
- min-height:49px;
- border-radius:12px;
- border:1px solid #ffffff29;
- background:#172126ee;
- color:#fff;
- font-size:10px;
- font-weight:700;
- letter-spacing:1px;
+#paused{
+  display:none;position:absolute;inset:0;z-index:5;
+  align-items:center;justify-content:center;
+  background:rgba(2,7,13,.55);pointer-events:auto;
 }
-.btn.primary{
- background:var(--accent);
- color:#10221d;
- border-color:var(--accent);
-}
-.btn:active{
- opacity:.7;
- transform:scale(.97);
-}
-#permission{
- position:fixed;
- inset:0;
- z-index:20;
- display:flex;
- flex-direction:column;
- align-items:center;
- justify-content:center;
- padding:28px;
- text-align:center;
- background:var(--bg);
-}
-#permission h1{
- font-size:34px;
- letter-spacing:8px;
-}
-.permission-sub{
- margin-top:12px;
- color:var(--accent);
- font-size:10px;
- letter-spacing:3px;
-}
-.permission-desc{
- max-width:330px;
- margin:28px 0;
- color:#9aa8aa;
- font-size:13px;
- line-height:1.9;
-}
-.start-btn{
- width:100%;
- max-width:250px;
- min-height:53px;
- border:0;
- border-radius:12px;
- background:var(--accent);
- color:#10221d;
- font-size:12px;
- font-weight:800;
- letter-spacing:2px;
-}
-#error{
- max-width:340px;
- margin-top:20px;
- color:#f1a99f;
- font-size:12px;
- line-height:1.7;
-}
-#permission.hidden{
- display:none;
-}
-#toast{
- position:absolute;
- top:calc(160px + env(safe-area-inset-top));
- left:50%;
- transform:translateX(-50%);
- z-index:12;
- padding:11px 16px;
- border:1px solid #ffffff30;
- border-radius:30px;
- background:#111a20ed;
- font-size:11px;
- color:#d8eee6;
- white-space:nowrap;
- pointer-events:none;
- opacity:0;
- transition:opacity .2s;
-}
-#toast.show{
- opacity:1;
-}
-@media(max-height:500px){
- header{padding-top:10px}
- #score{top:70px}
- #panel{padding-bottom:10px}
- #message{top:43%}
- .btn{min-height:42px}
-}
-@media(orientation:portrait){
- #panel{padding-left:12px;padding-right:12px}
- .object{width:64px;height:64px}
+#paused div{text-align:center}
+#paused strong{font-size:16px;letter-spacing:4px}
+#paused p{font-size:11px;color:#9eb3c3}
+@media (max-width:520px){
+  .brand{min-width:120px}
+  .brand strong{font-size:11px}
+  .status{font-size:9px;padding:9px}
+  .stat{min-width:70px;padding:8px 10px}
+  .stat strong{font-size:17px}
+  .hint{font-size:8px;padding:9px;max-width:42%}
+  .control{padding:11px 10px;font-size:9px;min-width:42px}
 }
 </style>
 </head>
 
 <body>
-
 <video id="camera" autoplay muted playsinline></video>
+<canvas id="effects"></canvas>
 <div class="shade"></div>
 
-<header>
- <div>
-  <div class="brand">ORBIT AR</div>
-  <div class="version">INTERACTIVE EXPERIENCE / 0.2</div>
- </div>
- <div class="status" id="status">CAMERA OFFLINE</div>
-</header>
+<div id="app">
+  <div class="topbar">
+    <div class="brand panel">
+      <strong>ORBIT AR</strong>
+      <small>LIVE ARENA · 0.3</small>
+    </div>
+    <div class="status panel">
+      <span class="dot" id="liveDot"></span>
+      <span id="cameraStatus">CAMERA OFF</span>
+    </div>
+  </div>
 
-<div id="score">
- <div class="score-label">COLLECTED</div>
- <div id="points">000</div>
+  <div class="stats">
+    <div class="stat panel">
+      <small>ENERGY</small>
+      <strong id="score">000</strong>
+    </div>
+    <div class="stat panel">
+      <small>SESSION</small>
+      <strong id="timer">60</strong>
+    </div>
+  </div>
+
+  <div class="center-message" id="message">
+    <strong id="messageTitle">FIELD ACTIVATED</strong>
+    <p id="messageText">Energy field detected.</p>
+  </div>
+
+  <div id="paused">
+    <div>
+      <strong>SESSION PAUSED</strong>
+      <p>Resume when you're ready.</p>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="hint panel">
+      TAP A HOLOGRAM TO INTERACT<br>
+      ACTIVATE THE FIELD TO COLLECT NEARBY ENERGY
+    </div>
+    <div class="controls">
+      <button class="control" id="cameraBtn">FLIP</button>
+      <button class="control" id="pauseBtn">PAUSE</button>
+      <button class="control primary" id="fieldBtn">FIELD</button>
+    </div>
+  </div>
 </div>
 
-<div id="scene"></div>
-
-<div id="message">
- ORBIT EXPERIENCE
- <small>Discover and collect virtual objects.</small>
-</div>
-
-<div id="toast"></div>
-
-<div id="panel">
- <div class="info">
-  <span id="mode">EXPLORATION MODE</span>
-  <span id="objectTotal">OBJECTS: 00</span>
- </div>
-
- <div class="controls">
-  <button class="btn" id="resetBtn">RESET</button>
-  <button class="btn" id="cameraBtn">PAUSE</button>
-  <button class="btn primary" id="addBtn">ADD OBJECT</button>
- </div>
-</div>
-
-<div id="permission">
- <h1>ORBIT AR</h1>
- <div class="permission-sub">AUGMENTED REALITY EXPERIENCE</div>
-
- <p class="permission-desc">
-  An interactive camera experience.<br><br>
-  Camera permission is required to display virtual objects over your live camera view.
-  Camera footage is not uploaded by this prototype.
- </p>
-
- <button class="start-btn" id="startBtn">
-  START EXPERIENCE
- </button>
-
- <div id="error"></div>
+<div id="startScreen">
+  <div class="start-card">
+    <div class="logo">◎</div>
+    <h1>ORBIT AR</h1>
+    <div class="version">LIVE ARENA · VERSION 0.3</div>
+    <p>
+      Explore an augmented-style energy arena through your camera.
+      Discover holographic targets and activate energy fields to collect them.
+    </p>
+    <button class="start-button" id="startBtn">START EXPERIENCE</button>
+    <p class="note">Camera permission is required. Use in a safe, stationary place.</p>
+    <div id="permissionError"></div>
+  </div>
 </div>
 
 <script>
 "use strict";
 
 const video = document.getElementById("camera");
-const scene = document.getElementById("scene");
-const statusEl = document.getElementById("status");
-const pointsEl = document.getElementById("points");
-const permission = document.getElementById("permission");
-const errorEl = document.getElementById("error");
-const message = document.getElementById("message");
-const toast = document.getElementById("toast");
+const canvas = document.getElementById("effects");
+const ctx = canvas.getContext("2d", {alpha:true});
+const scoreEl = document.getElementById("score");
+const timerEl = document.getElementById("timer");
+const cameraStatus = document.getElementById("cameraStatus");
+const liveDot = document.getElementById("liveDot");
+const startScreen = document.getElementById("startScreen");
+const errorBox = document.getElementById("permissionError");
+const pausedLayer = document.getElementById("paused");
 
 let stream = null;
+let facingMode = "environment";
+let running = false;
+let paused = false;
 let score = 0;
-let cameraOn = false;
-let objectCount = 0;
-let currentFacing = "environment";
-let toastTimer = null;
-let started = false;
+let seconds = 60;
+let lastTime = 0;
+let spawnClock = 0;
+let targets = [];
+let ripples = [];
+let particles = [];
+let animationId = 0;
+let timerInterval = null;
+let messageTimeout = null;
 
-function secureCheck(){
- if(!window.isSecureContext){
-  throw new Error(
-   "This page is not secure. Open the GitHub Pages HTTPS website in Chrome or Safari. Acode local preview may block camera access."
-  );
- }
+const isSmallDevice = window.innerWidth < 700;
+const MAX_TARGETS = isSmallDevice ? 7 : 11;
 
- if(!navigator.mediaDevices ||
-    !navigator.mediaDevices.getUserMedia){
-  throw new Error(
-   "Camera API is unavailable. Use an updated Chrome or Safari browser."
-  );
- }
+function resizeCanvas(){
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+  canvas.width = Math.floor(innerWidth * dpr);
+  canvas.height = Math.floor(innerHeight * dpr);
+  canvas.style.width = innerWidth + "px";
+  canvas.style.height = innerHeight + "px";
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+}
+window.addEventListener("resize", resizeCanvas);
+resizeCanvas();
+
+function showMessage(title, text){
+  const box = document.getElementById("message");
+  document.getElementById("messageTitle").textContent = title;
+  document.getElementById("messageText").textContent = text;
+  box.classList.add("show");
+  clearTimeout(messageTimeout);
+  messageTimeout = setTimeout(()=>box.classList.remove("show"),1500);
 }
 
 async function startCamera(){
+  errorBox.style.display = "none";
 
- errorEl.textContent = "";
- document.getElementById("startBtn").disabled = true;
- document.getElementById("startBtn").textContent = "CONNECTING...";
-
- try{
-
-  secureCheck();
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    throw new Error("Camera access is unavailable. Open this page using HTTPS in a supported browser.");
+  }
 
   if(stream){
-   stopCamera();
+    stream.getTracks().forEach(track=>track.stop());
+    stream = null;
   }
 
-  let newStream;
+  stream = await navigator.mediaDevices.getUserMedia({
+    audio:false,
+    video:{
+      facingMode:{ideal:facingMode},
+      width:{ideal:1280},
+      height:{ideal:720},
+      frameRate:{ideal:24,max:30}
+    }
+  });
+
+  video.srcObject = stream;
+  await video.play();
+
+  cameraStatus.textContent = "CAMERA LIVE";
+  liveDot.classList.add("live");
+}
+
+async function begin(){
+  const button = document.getElementById("startBtn");
+  button.disabled = true;
+  button.textContent = "CONNECTING...";
 
   try{
-   newStream = await navigator.mediaDevices.getUserMedia({
-    audio:false,
-    video:{
-     facingMode:{ideal:currentFacing},
-     width:{ideal:1280},
-     height:{ideal:720}
+    await startCamera();
+    startScreen.style.display = "none";
+    running = true;
+    paused = false;
+    score = 0;
+    seconds = 60;
+    targets = [];
+    ripples = [];
+    particles = [];
+    updateScore();
+    updateTimer();
+    spawnInitialTargets();
+    lastTime = performance.now();
+    cancelAnimationFrame(animationId);
+    animationId = requestAnimationFrame(loop);
+    startTimer();
+    showMessage("ARENA READY","Tap a hologram to interact.");
+  }catch(error){
+    errorBox.textContent = error.message || "Unable to start the camera. Check browser permissions and try again.";
+    errorBox.style.display = "block";
+    button.disabled = false;
+    button.textContent = "TRY AGAIN";
+  }
+}
+
+function updateScore(){
+  scoreEl.textContent = String(score).padStart(3,"0");
+}
+function updateTimer(){
+  timerEl.textContent = String(seconds).padStart(2,"0");
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  timerInterval = setInterval(()=>{
+    if(!running || paused) return;
+    seconds--;
+    updateTimer();
+
+    if(seconds <= 0){
+      clearInterval(timerInterval);
+      running = false;
+      showMessage("SESSION COMPLETE","Energy collected: " + score);
+      document.getElementById("pauseBtn").textContent = "RESTART";
     }
-   });
-  }catch(firstError){
-
-   if(firstError.name === "OverconstrainedError"){
-    newStream = await navigator.mediaDevices.getUserMedia({
-     audio:false,
-     video:true
-    });
-   }else{
-    throw firstError;
-   }
-  }
-
-  stream = newStream;
-  video.srcObject = stream;
-
-  await video.play();
-
-  cameraOn = true;
-  started = true;
-
-  video.classList.remove("hidden-camera");
-
-  permission.classList.add("hidden");
-
-  statusEl.textContent = "CAMERA ACTIVE";
-  document.getElementById("cameraBtn").textContent = "PAUSE";
-
-  errorEl.textContent = "";
-
-  if(objectCount === 0){
-   spawnInitial();
-  }
-
-  updateInterface();
-  showToast("CAMERA CONNECTED");
-
- }catch(error){
-
-  console.error("Camera error:",error);
-
-  stopCamera();
-
-  errorEl.textContent = friendlyError(error);
-
- }finally{
-
-  document.getElementById("startBtn").disabled = false;
-  document.getElementById("startBtn").textContent =
-   "START EXPERIENCE";
- }
+  },1000);
 }
 
-function friendlyError(error){
-
- switch(error.name){
-
-  case "NotAllowedError":
-   return "Camera permission denied. Open your browser settings and allow camera access for this website.";
-
-  case "NotFoundError":
-   return "No camera was found on this device.";
-
-  case "NotReadableError":
-   return "Camera is being used by another app. Close other camera apps and try again.";
-
-  case "SecurityError":
-   return "Browser security blocked the camera. Use an HTTPS website.";
-
-  case "OverconstrainedError":
-   return "The requested camera settings are unavailable.";
-
-  default:
-   return error.message || "Camera could not start. Please try again.";
- }
+function random(min,max){
+  return Math.random()*(max-min)+min;
 }
 
-function stopCamera(){
+function spawnTarget(){
+  if(targets.length >= MAX_TARGETS) return;
 
- if(stream){
-  stream.getTracks().forEach(track=>{
-   track.stop();
+  const margin = 55;
+  targets.push({
+    x:random(margin,Math.max(margin,innerWidth-margin)),
+    y:random(120,Math.max(150,innerHeight-150)),
+    radius:random(12,19),
+    phase:random(0,Math.PI*2),
+    drift:random(.15,.55),
+    life:random(13,20),
+    hue:random(175,195),
+    pulse:random(0,Math.PI*2)
   });
- }
-
- stream = null;
- video.srcObject = null;
- cameraOn = false;
 }
 
-function toggleCamera(){
-
- if(!stream){
-  showToast("START THE CAMERA FIRST");
-  return;
- }
-
- cameraOn = !cameraOn;
-
- video.classList.toggle("hidden-camera",!cameraOn);
-
- statusEl.textContent = cameraOn
-  ? "CAMERA ACTIVE"
-  : "CAMERA PAUSED";
-
- document.getElementById("cameraBtn").textContent =
-  cameraOn ? "PAUSE" : "RESUME";
+function spawnInitialTargets(){
+  for(let i=0;i<5;i++) spawnTarget();
 }
 
-async function switchCamera(){
+function addRipple(x,y){
+  ripples.push({
+    x,y,r:4,alpha:1,
+    speed: isSmallDevice ? 5 : 6.5,
+    max: isSmallDevice ? 100 : 130
+  });
+}
 
- if(!started){
-  showToast("START THE CAMERA FIRST");
-  return;
- }
+function addParticles(x,y){
+  const amount = isSmallDevice ? 9 : 15;
+  for(let i=0;i<amount;i++){
+    const angle = Math.random()*Math.PI*2;
+    const speed = random(.7,2.5);
+    particles.push({
+      x,y,
+      vx:Math.cos(angle)*speed,
+      vy:Math.sin(angle)*speed,
+      life:1,
+      size:random(1,3)
+    });
+  }
+}
 
- currentFacing =
-  currentFacing === "environment"
-  ? "user"
-  : "environment";
+function collectTarget(index){
+  const target = targets[index];
+  if(!target) return;
+  addRipple(target.x,target.y);
+  addParticles(target.x,target.y);
+  targets.splice(index,1);
+  score += 10;
+  updateScore();
+  showMessage("+10 ENERGY","Hologram collected.");
+}
 
- const oldStream = stream;
+function activateField(){
+  if(!running || paused) return;
 
- try{
+  const x = innerWidth/2;
+  const y = innerHeight/2;
 
-  const newStream =
-   await navigator.mediaDevices.getUserMedia({
-    audio:false,
-    video:{
-     facingMode:{ideal:currentFacing}
+  // A broad, abstract energy wave; no projectile or weapon simulation.
+  ripples.push({
+    x,y,r:5,alpha:1,
+    speed: isSmallDevice ? 8 : 10,
+    max: Math.max(innerWidth,innerHeight)*.8,
+    field:true
+  });
+
+  const radius = Math.min(innerWidth,innerHeight)*.34;
+  let collected = 0;
+
+  for(let i=targets.length-1;i>=0;i--){
+    const t = targets[i];
+    const distance = Math.hypot(t.x-x,t.y-y);
+    if(distance < radius){
+      addParticles(t.x,t.y);
+      targets.splice(i,1);
+      score += 10;
+      collected++;
     }
-   });
-
-  stream = newStream;
-  video.srcObject = newStream;
-
-  await video.play();
-
-  if(oldStream){
-   oldStream.getTracks().forEach(t=>t.stop());
   }
 
-  cameraOn = true;
-  video.classList.remove("hidden-camera");
-
-  statusEl.textContent = "CAMERA ACTIVE";
-  showToast(currentFacing === "user"
-   ? "FRONT CAMERA"
-   : "REAR CAMERA");
-
- }catch(error){
-
-  currentFacing =
-   currentFacing === "environment"
-   ? "user"
-   : "environment";
-
-  showToast("CAMERA SWITCH FAILED");
-
-  console.error(error);
- }
+  updateScore();
+  if(collected){
+    showMessage("FIELD COLLECTED",collected+" hologram(s) · +"+(collected*10)+" energy");
+  }else{
+    showMessage("ENERGY FIELD","Move your view closer to a hologram.");
+  }
 }
 
-function spawnInitial(){
- for(let i=0;i<3;i++){
-  spawnObject();
- }
+function pointerPosition(event){
+  const rect = canvas.getBoundingClientRect();
+  return {x:event.clientX-rect.left,y:event.clientY-rect.top};
 }
 
-function spawnObject(){
+canvas.addEventListener("pointerdown",event=>{
+  if(!running || paused) return;
+  const pos = pointerPosition(event);
 
- if(!started || !stream){
-  showToast("START THE CAMERA FIRST");
-  return;
- }
+  let nearest = -1;
+  let nearestDistance = Infinity;
 
- if(objectCount >= 12){
-  setMessage(
-   "OBJECT LIMIT REACHED",
-   "Collect objects or reset the experience."
-  );
-  return;
- }
+  for(let i=0;i<targets.length;i++){
+    const t = targets[i];
+    const d = Math.hypot(t.x-pos.x,t.y-pos.y);
+    const hitRadius = Math.max(30,t.radius+17);
+    if(d < hitRadius && d < nearestDistance){
+      nearest = i;
+      nearestDistance = d;
+    }
+  }
 
- const el = document.createElement("button");
-
- el.type = "button";
- el.className = "object";
- el.textContent = "✧";
- el.setAttribute("aria-label","Collect virtual object");
-
- const x = 12 + Math.random()*76;
- const y = 19 + Math.random()*58;
-
- el.style.left = x + "%";
- el.style.top = y + "%";
- el.style.animationDelay = Math.random()*2 + "s";
-
- el.addEventListener("click",function(){
-
-  score += 10;
-  objectCount--;
-
-  pointsEl.textContent =
-   String(score).padStart(3,"0");
-
-  el.remove();
-
-  updateInterface();
-
-  setMessage(
-   "OBJECT COLLECTED",
-   "+10 POINTS"
-  );
-
-  showToast("+10 POINTS");
- });
-
- scene.appendChild(el);
-
- objectCount++;
- updateInterface();
-}
-
-function updateInterface(){
-
- document.getElementById("objectTotal").textContent =
-  "OBJECTS: " + String(objectCount).padStart(2,"0");
-}
-
-function setMessage(title,description){
-
- message.innerHTML = "";
-
- const heading = document.createElement("span");
- heading.textContent = title;
-
- const small = document.createElement("small");
- small.textContent = description;
-
- message.appendChild(heading);
- message.appendChild(small);
-}
-
-function resetGame(){
-
- if(!started || !stream){
-  showToast("START THE CAMERA FIRST");
-  return;
- }
-
- score = 0;
- objectCount = 0;
-
- pointsEl.textContent = "000";
-
- scene.replaceChildren();
-
- spawnInitial();
-
- setMessage(
-  "ORBIT EXPERIENCE",
-  "Discover and collect virtual objects."
- );
-
- updateInterface();
-
- showToast("EXPERIENCE RESET");
-}
-
-function showToast(text){
-
- toast.textContent = text;
- toast.classList.add("show");
-
- clearTimeout(toastTimer);
-
- toastTimer = setTimeout(()=>{
-  toast.classList.remove("show");
- },1800);
-}
-
-document.getElementById("startBtn")
- .addEventListener("click",startCamera);
-
-document.getElementById("addBtn")
- .addEventListener("click",spawnObject);
-
-document.getElementById("resetBtn")
- .addEventListener("click",resetGame);
-
-document.getElementById("cameraBtn")
- .addEventListener("click",toggleCamera);
-
-// Double-tap brand to switch camera.
-document.querySelector(".brand")
- .addEventListener("dblclick",switchCamera);
-
-document.addEventListener("visibilitychange",()=>{
-
- if(document.hidden && stream){
-
-  stopCamera();
-
-  statusEl.textContent = "CAMERA STOPPED";
-  document.getElementById("cameraBtn").textContent = "PAUSE";
-
-  permission.classList.remove("hidden");
-
-  document.getElementById("startBtn").textContent =
-   "RESTART EXPERIENCE";
-
-  showToast("CAMERA STOPPED");
- }
+  if(nearest !== -1){
+    collectTarget(nearest);
+  }else{
+    addRipple(pos.x,pos.y);
+  }
 });
 
-window.addEventListener("pagehide",stopCamera);
+function drawTarget(t,time){
+  const bob = Math.sin(time*.0015+t.phase)*5;
+  const x = t.x;
+  const y = t.y+bob;
+  const pulse = 1+Math.sin(time*.003+t.pulse)*.12;
+  const r = t.radius*pulse;
 
-updateInterface();
+  ctx.save();
+  ctx.translate(x,y);
+
+  ctx.shadowBlur=18;
+  ctx.shadowColor="rgba(80,220,255,.9)";
+  ctx.strokeStyle="rgba(110,230,255,.95)";
+  ctx.lineWidth=1.5;
+
+  ctx.beginPath();
+  ctx.arc(0,0,r,0,Math.PI*2);
+  ctx.stroke();
+
+  ctx.beginPath();
+  ctx.arc(0,0,r*.62,0,Math.PI*2);
+  ctx.strokeStyle="rgba(190,250,255,.8)";
+  ctx.lineWidth=1;
+  ctx.stroke();
+
+  ctx.fillStyle="rgba(100,225,255,.2)";
+  ctx.beginPath();
+  ctx.arc(0,0,r*.38,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.fillStyle="#e8fbff";
+  ctx.beginPath();
+  ctx.arc(0,0,2.5,0,Math.PI*2);
+  ctx.fill();
+
+  ctx.shadowBlur=0;
+  ctx.strokeStyle="rgba(130,225,255,.5)";
+  ctx.beginPath();
+  ctx.moveTo(-r-8,0);ctx.lineTo(-r-3,0);
+  ctx.moveTo(r+3,0);ctx.lineTo(r+8,0);
+  ctx.moveTo(0,-r-8);ctx.lineTo(0,-r-3);
+  ctx.moveTo(0,r+3);ctx.lineTo(0,r+8);
+  ctx.stroke();
+
+  ctx.restore();
+}
+
+function drawRipple(r){
+  ctx.save();
+  ctx.globalAlpha=Math.max(0,r.alpha);
+  ctx.strokeStyle=r.field?"rgba(100,235,255,.85)":"rgba(125,225,255,.7)";
+  ctx.lineWidth=r.field?2:1.5;
+  ctx.shadowBlur=15;
+  ctx.shadowColor="#65e5ff";
+  ctx.beginPath();
+  ctx.arc(r.x,r.y,r.r,0,Math.PI*2);
+  ctx.stroke();
+
+  if(r.field){
+    ctx.globalAlpha*=.45;
+    ctx.beginPath();
+    ctx.arc(r.x,r.y,r.r*.72,0,Math.PI*2);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawParticles(p){
+  ctx.save();
+  ctx.globalAlpha=Math.max(0,p.life);
+  ctx.fillStyle="#a8f3ff";
+  ctx.shadowBlur=10;
+  ctx.shadowColor="#65e5ff";
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fill();
+  ctx.restore();
+}
+
+function loop(time){
+  if(!running) return;
+  animationId=requestAnimationFrame(loop);
+
+  const dt=Math.min((time-lastTime)/1000,.04);
+  lastTime=time;
+
+  ctx.clearRect(0,0,innerWidth,innerHeight);
+
+  if(!paused){
+    spawnClock+=dt;
+    if(spawnClock>2.2){
+      spawnClock=0;
+      spawnTarget();
+    }
+
+    for(let i=targets.length-1;i>=0;i--){
+      const t=targets[i];
+      t.phase+=dt*t.drift;
+      t.life-=dt;
+      if(t.life<=0){
+        targets.splice(i,1);
+      }else{
+        drawTarget(t,time);
+      }
+    }
+
+    for(let i=ripples.length-1;i>=0;i--){
+      const r=ripples[i];
+      r.r+=r.speed;
+      r.alpha-=.018;
+      drawRipple(r);
+      if(r.alpha<=0 || r.r>r.max) ripples.splice(i,1);
+    }
+
+    for(let i=particles.length-1;i>=0;i--){
+      const p=particles[i];
+      p.x+=p.vx;
+      p.y+=p.vy;
+      p.vx*=.98;
+      p.vy*=.98;
+      p.life-=.025;
+      drawParticles(p);
+      if(p.life<=0) particles.splice(i,1);
+    }
+  }
+}
+
+async function flipCamera(){
+  if(!running) return;
+  facingMode=facingMode==="environment"?"user":"environment";
+  try{
+    await startCamera();
+  }catch(error){
+    facingMode=facingMode==="environment"?"user":"environment";
+    showMessage("CAMERA ERROR","Could not switch camera.");
+  }
+}
+
+function togglePause(){
+  if(!running){
+    if(seconds<=0){
+      begin();
+    }
+    return;
+  }
+
+  paused=!paused;
+  pausedLayer.style.display=paused?"flex":"none";
+  document.getElementById("pauseBtn").textContent=paused?"RESUME":"PAUSE";
+
+  if(!paused){
+    lastTime=performance.now();
+  }
+}
+
+document.getElementById("startBtn").addEventListener("click",begin);
+document.getElementById("fieldBtn").addEventListener("click",activateField);
+document.getElementById("cameraBtn").addEventListener("click",flipCamera);
+document.getElementById("pauseBtn").addEventListener("click",togglePause);
+
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden && running && !paused){
+    togglePause();
+  }
+});
+
+window.addEventListener("pagehide",()=>{
+  if(stream) stream.getTracks().forEach(track=>track.stop());
+  cancelAnimationFrame(animationId);
+  clearInterval(timerInterval);
+});
 </script>
-
 </body>
 </html>
