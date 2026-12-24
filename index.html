@@ -1,832 +1,855 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#07111c">
-<title>ORBIT AR 0.4 — SOLO ARENA</title>
+<meta name="theme-color" content="#070b12">
+<title>FRONTLINE</title>
+
 <style>
-:root{
- --cyan:#55eaff;
- --blue:#168cff;
- --red:#ff526c;
- --purple:#dc64ff;
- --panel:rgba(7,19,30,.78);
- --border:rgba(103,224,255,.36);
- --white:#effaff;
-}
-*{box-sizing:border-box}
-html,body{
- margin:0;width:100%;height:100%;overflow:hidden;
- background:#07111c;color:var(--white);
- font-family:Arial,Helvetica,sans-serif;
- touch-action:none;user-select:none;
-}
-button{font:inherit;color:inherit}
-#camera{
- position:fixed;inset:0;width:100%;height:100%;
- object-fit:cover;background:#101923;
-}
-#gameCanvas{
- position:fixed;inset:0;width:100%;height:100%;
- pointer-events:none;
-}
-.overlay{
- position:fixed;inset:0;pointer-events:none;
- background:linear-gradient(180deg,rgba(0,0,0,.34),transparent 22%,transparent 70%,rgba(0,0,0,.5));
-}
-.hud{position:fixed;inset:0;pointer-events:none}
-.panel{
- background:var(--panel);
- border:1px solid var(--border);
- box-shadow:0 0 18px rgba(25,180,255,.08),inset 0 0 16px rgba(30,160,220,.06);
- backdrop-filter:blur(9px);
- -webkit-backdrop-filter:blur(9px);
- border-radius:12px;
-}
-.top-left{
- position:absolute;top:10px;left:12px;
- padding:11px 14px;width:205px;
-}
-.brand{font-size:20px;font-weight:800;letter-spacing:1.5px}
-.brand span{color:var(--cyan)}
-.location{
- font-size:9px;color:#b4d5e5;
- letter-spacing:1.2px;margin-top:7px;
-}
-.signal{color:var(--cyan);font-size:9px;margin-top:6px}
-.wave-panel{
- position:absolute;top:10px;left:50%;
- transform:translateX(-50%);
- display:flex;align-items:center;
- min-width:255px;justify-content:space-around;
- padding:11px 14px;
-}
-.wave-panel small{font-size:10px;color:#c9e2ef;letter-spacing:1px}
-.wave-panel strong{font-size:15px}
-.wave-panel .red{color:var(--red)}
-.wave-panel .wave{color:var(--cyan)}
-.top-right{
- position:absolute;top:12px;right:12px;
- display:flex;gap:7px;pointer-events:auto;
-}
-.icon-btn{
- width:42px;height:42px;border-radius:11px;
- border:1px solid var(--border);
- background:var(--panel);color:var(--cyan);
- font-size:19px;
-}
-.radar{
- position:absolute;right:14px;top:65px;
- width:145px;height:145px;
- border-radius:50%;overflow:hidden;
- border:1px solid rgba(90,225,255,.65);
- background:rgba(4,20,32,.62);
- box-shadow:0 0 22px rgba(35,190,255,.18);
-}
-#radarCanvas{width:100%;height:100%}
-.score-box{
- position:absolute;right:17px;top:225px;
- text-align:right;min-width:110px;
-}
-.score-box small{font-size:13px;letter-spacing:1px;color:#c2e7f3}
-.score-number{font-size:34px;font-weight:800;text-shadow:0 0 14px #65dfff}
-.combo{
- display:inline-block;margin-top:4px;padding:7px 12px;
- border-radius:6px;
- background:linear-gradient(90deg,rgba(194,47,255,.7),rgba(255,65,124,.4));
- font-size:15px;font-weight:bold;
-}
-.crosshair{
- position:absolute;left:50%;top:50%;
- width:54px;height:54px;transform:translate(-50%,-50%);
-}
-.crosshair:before,.crosshair:after{
- content:"";position:absolute;background:var(--cyan);
- box-shadow:0 0 8px var(--cyan);
-}
-.crosshair:before{width:2px;height:54px;left:26px;top:0}
-.crosshair:after{height:2px;width:54px;left:0;top:26px}
-.cross-inner{
- position:absolute;left:18px;top:18px;
- width:18px;height:18px;border:1px solid var(--cyan);
- border-radius:50%;background:rgba(45,210,255,.1);
-}
-.target-label{
- position:absolute;left:50%;top:calc(50% - 78px);
- transform:translateX(-50%);
- font-size:10px;letter-spacing:1px;
- color:#fff;text-shadow:0 0 8px #000;
- white-space:nowrap;
-}
-.target-label span{color:var(--cyan)}
-.bottom-bars{
- position:absolute;bottom:13px;left:50%;
- transform:translateX(-50%);
- width:min(430px,48vw);
- display:flex;flex-direction:column;gap:7px;
-}
-.bar-row{
- height:31px;padding:5px 8px;
- display:flex;align-items:center;gap:7px;
- border:1px solid var(--border);
- background:var(--panel);border-radius:7px;
- font-size:11px;font-weight:bold;
-}
-.bar-icon{font-size:16px;color:var(--cyan)}
-.bar-track{
- flex:1;height:9px;background:rgba(255,255,255,.12);
- border-radius:9px;overflow:hidden;
-}
-.bar-fill{height:100%;width:100%;transition:width .2s}
-.hp-fill{background:linear-gradient(90deg,#12b8ef,#70f3ff)}
-.shield-fill{background:linear-gradient(90deg,#a92fe8,#f17cff)}
-.bottom-left{
- position:absolute;left:18px;bottom:35px;
- width:145px;height:145px;
- border:1px solid rgba(100,225,255,.6);
- border-radius:50%;
- background:rgba(6,24,38,.36);
- box-shadow:inset 0 0 22px rgba(50,200,255,.12);
- pointer-events:auto;
- touch-action:none;
-}
-.joy-ring{
- position:absolute;inset:20px;border:1px solid rgba(100,225,255,.3);
- border-radius:50%;
-}
-.joy-knob{
- position:absolute;width:48px;height:48px;
- left:50%;top:50%;transform:translate(-50%,-50%);
- border-radius:50%;border:1px solid var(--cyan);
- background:rgba(65,220,255,.25);
- box-shadow:0 0 16px rgba(70,220,255,.35);
-}
-.joy-caption{
- position:absolute;bottom:-22px;width:100%;text-align:center;
- color:#b8eaff;font-size:9px;letter-spacing:2px;
-}
-.action-controls{
- position:absolute;right:20px;bottom:35px;
- display:flex;align-items:center;gap:12px;
- pointer-events:auto;
-}
-.action-small{
- width:65px;height:65px;border-radius:50%;
- background:rgba(7,24,39,.8);
- border:1px solid rgba(100,225,255,.55);
- color:var(--cyan);font-size:10px;
-}
-.action-main{
- width:116px;height:116px;border-radius:50%;
- border:3px solid rgba(75,216,255,.8);
- background:radial-gradient(circle,rgba(25,110,160,.75),rgba(6,20,34,.94));
- box-shadow:0 0 14px #24baff,inset 0 0 20px rgba(45,210,255,.25);
- font-size:14px;font-weight:bold;letter-spacing:1px;
- color:#e7fbff;
-}
-.action-main:active,.action-small:active{transform:scale(.94)}
-.ammo{
- position:absolute;right:24px;bottom:166px;
- font-size:12px;color:#c4e9f5;text-align:right;
-}
-.ammo strong{font-size:25px;color:#fff}
-.toast{
- position:absolute;left:50%;top:64%;
- transform:translate(-50%,-50%);
- padding:10px 18px;border-radius:8px;
- background:rgba(5,20,32,.9);
- border:1px solid var(--border);
- color:var(--cyan);font-size:12px;
- letter-spacing:1.5px;opacity:0;
- transition:opacity .2s;
- white-space:nowrap;
-}
-.toast.show{opacity:1}
-#startScreen,#pauseScreen,#endScreen,#settingsScreen{
- position:fixed;inset:0;z-index:20;
- display:flex;align-items:center;justify-content:center;
- padding:20px;background:rgba(3,9,17,.9);
-}
-#pauseScreen,#endScreen,#settingsScreen{display:none}
-.modal{
- width:min(370px,100%);padding:25px;
- border:1px solid var(--border);
- border-radius:18px;
- background:linear-gradient(145deg,#12263a,#07111d);
- text-align:center;
- box-shadow:0 0 40px rgba(30,170,255,.12);
-}
-.modal h1{font-size:23px;letter-spacing:3px;margin:0}
-.modal h1 span{color:var(--cyan)}
-.modal p{font-size:12px;line-height:1.7;color:#a8c2d2}
-.primary-btn{
- width:100%;padding:14px;border-radius:9px;
- border:1px solid var(--cyan);
- background:rgba(30,170,220,.22);
- color:#e9fbff;font-weight:bold;letter-spacing:2px;
- margin-top:10px;
-}
-.secondary-btn{
- width:100%;padding:12px;border-radius:9px;
- border:1px solid rgba(150,200,220,.25);
- background:rgba(255,255,255,.05);
- color:#c6e1ed;margin-top:8px;
-}
-#cameraError{color:#ff9b9b;font-size:11px;line-height:1.5}
-.hidden{display:none!important}
-@media(max-width:650px){
- .top-left{width:150px;padding:9px}
- .brand{font-size:15px}
- .location{font-size:8px}
- .wave-panel{top:72px;min-width:180px;padding:8px}
- .radar{width:105px;height:105px;top:125px}
- .score-box{top:235px;right:12px}
- .score-number{font-size:27px}
- .combo{font-size:12px}
- .bottom-left{width:115px;height:115px;left:12px;bottom:30px}
- .joy-ring{inset:16px}
- .joy-knob{width:40px;height:40px}
- .action-controls{right:10px;bottom:30px;gap:7px}
- .action-main{width:83px;height:83px;font-size:11px}
- .action-small{width:51px;height:51px;font-size:9px}
- .ammo{bottom:122px;right:12px;font-size:10px}
- .ammo strong{font-size:20px}
- .bottom-bars{width:42vw;bottom:10px}
- .bar-row{height:25px;font-size:9px}
- .bar-icon{font-size:12px}
-}
-@media(orientation:portrait) and (max-width:650px){
- .bottom-bars{bottom:165px;width:55vw}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#070b12;color:#fff;font-family:Arial,sans-serif;touch-action:none}
+button{font:inherit;color:inherit;cursor:pointer}
+#game{position:fixed;inset:0;overflow:hidden;background:#080e18}
+#cam{position:absolute;width:100%;height:100%;object-fit:cover;display:none}
+#world{position:absolute;inset:0;width:100%;height:100%;display:block}
+#shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#02050b99,transparent 25%,transparent 70%,#02050b99)}
+#scan{position:absolute;inset:0;pointer-events:none;opacity:.12;background:repeating-linear-gradient(0deg,transparent 0px,transparent 3px,#7ceaff 4px)}
+#hud{position:absolute;inset:0;pointer-events:none;display:none}
+.panel{background:#080f1dcc;border:1px solid #80dfff35;backdrop-filter:blur(9px);border-radius:10px}
+#top{position:absolute;top:max(9px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+#brand{padding:9px 13px}
+#brand b{font-size:16px;letter-spacing:3px}
+#brand small{display:block;color:#8297ae;font-size:8px;letter-spacing:2px;margin-top:4px}
+#stats{display:flex;gap:7px}
+.stat{padding:8px 13px;text-align:center;min-width:68px}
+.stat small{display:block;color:#8297ae;font-size:8px;letter-spacing:1px}
+.stat b{font-size:14px}
+#topRight{display:flex;gap:6px;pointer-events:auto}
+.topbtn{padding:10px 13px;background:#101b2b;border:1px solid #80dfff35;border-radius:8px;font-size:12px}
+#targetInfo{position:absolute;top:75px;left:50%;transform:translateX(-50%);text-align:center;padding:7px 15px;min-width:160px}
+#targetInfo small{font-size:8px;color:#89a1b9;letter-spacing:2px}
+#targetName{font-size:12px;letter-spacing:2px;margin-top:4px}
+#targetHealth{height:4px;background:#ffffff22;margin-top:7px;border-radius:5px;overflow:hidden}
+#targetHealth span{display:block;width:100%;height:100%;background:#ff536d}
+#cross{position:absolute;left:50%;top:50%;width:46px;height:46px;transform:translate(-50%,-50%);transition:transform .04s;pointer-events:none}
+#cross:before,#cross:after{content:"";position:absolute;background:#75edff;box-shadow:0 0 9px #32dfff}
+#cross:before{width:2px;height:100%;left:50%;transform:translateX(-50%)}
+#cross:after{height:2px;width:100%;top:50%;transform:translateY(-50%)}
+#cross i{position:absolute;left:50%;top:50%;width:8px;height:8px;border:2px solid white;border-radius:50%;transform:translate(-50%,-50%)}
+#cross.locked{filter:drop-shadow(0 0 7px #ff536d)}
+#cross.locked:before,#cross.locked:after{background:#ff536d}
+#bottom{position:absolute;bottom:max(12px,env(safe-area-inset-bottom));left:15px;right:15px;display:flex;align-items:flex-end;justify-content:space-between}
+#joy{width:112px;height:112px;border:1px solid #75edff77;background:#ffffff0d;border-radius:50%;position:relative;pointer-events:auto}
+#knob{position:absolute;width:43px;height:43px;left:50%;top:50%;transform:translate(-50%,-50%);background:#75edff99;border:2px solid #c9faff;border-radius:50%;box-shadow:0 0 15px #75edff55}
+#actions{display:flex;align-items:flex-end;gap:9px;pointer-events:auto}
+.action{width:59px;height:57px;background:#101b2bcc;border:1px solid #75edff55;border-radius:12px;font-size:20px}
+.action small{display:block;font-size:8px;color:#9bb0c6;margin-top:3px}
+#fire{width:78px;height:78px;border-radius:50%;background:#b82e49;border:2px solid #ff8c9e;box-shadow:0 0 23px #ff536d44;font-size:13px;font-weight:bold}
+#fire:active{transform:scale(.94)}
+#health{position:absolute;bottom:140px;left:50%;transform:translateX(-50%);width:min(280px,48vw)}
+.barline{display:flex;justify-content:space-between;font-size:8px;letter-spacing:1px;color:#b6c8d9;margin-top:7px}
+.bar{height:5px;background:#ffffff20;border-radius:8px;overflow:hidden;margin-top:4px}
+.bar span{display:block;height:100%;transition:width .2s}
+#hpFill{background:#75edff}
+#shieldFill{background:#9c75ff}
+#toast{position:absolute;top:125px;left:50%;transform:translateX(-50%);background:#0b1624;border:1px solid #75edff55;border-radius:7px;padding:10px 15px;font-size:10px;letter-spacing:1px;opacity:0;transition:opacity .2s;white-space:nowrap}
+#menu{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:18px;background:radial-gradient(ellipse at 50% 35%,#172a40,#070b12 75%);z-index:5;overflow:auto}
+#card{width:min(440px,94vw);padding:27px;background:#0b1320ed;border:1px solid #75edff40;border-radius:16px;text-align:center;box-shadow:0 20px 80px #0009}
+.logo{font-size:38px;font-weight:900;letter-spacing:7px}
+.logo span{color:#75edff}
+.version{color:#839ab0;font-size:9px;letter-spacing:4px;margin-top:7px}
+.line{height:1px;background:#75edff33;margin:20px 0}
+.desc{color:#9db0c3;font-size:11px;line-height:1.8;margin:15px 0}
+.menuBtn{width:100%;padding:14px;margin-top:9px;background:#14243a;border:1px solid #75edff35;border-radius:8px;font-size:11px;letter-spacing:1.5px}
+.menuBtn.primary{background:#75edff;color:#06111b;font-weight:900}
+.menuBtn:active{transform:scale(.98)}
+#menuFooter{color:#71869c;font-size:9px;margin-top:20px;line-height:2}
+#settings{display:none}
+#settings label{display:flex;justify-content:space-between;padding:12px;color:#b8c8d9;font-size:11px;border-bottom:1px solid #ffffff12}
+#notice{font-size:10px;color:#ff9ba9;margin-top:10px;display:none}
+#mobileHint{position:absolute;left:50%;top:65%;transform:translateX(-50%);font-size:9px;color:#a8c3d8;letter-spacing:1px;white-space:nowrap;pointer-events:none}
+@media(orientation:portrait){
+ #brand b{font-size:12px}
+ #stats{gap:4px}
+ .stat{min-width:53px;padding:7px 8px}
+ #health{bottom:140px;width:48vw}
+ #joy{width:96px;height:96px}
+ #fire{width:70px;height:70px}
+ .action{width:48px;height:52px}
+ #actions{gap:5px}
 }
 </style>
 </head>
+
 <body>
+<div id="game">
+<video id="cam" autoplay playsinline muted></video>
+<canvas id="world"></canvas>
+<div id="shade"></div>
+<div id="scan"></div>
 
-<video id="camera" autoplay muted playsinline></video>
-<canvas id="gameCanvas"></canvas>
-<div class="overlay"></div>
-
-<div class="hud" id="hud">
- <div class="top-left panel">
-  <div class="brand">ORBIT <span>AR</span></div>
-  <div class="signal">━━━━━━━ ◈ SOLO SYSTEM</div>
-  <div class="location">CAMERA ARENA / SECTOR 04</div>
- </div>
-
- <div class="wave-panel panel">
-  <div><small>TARGETS </small><strong class="red" id="targetCount">0/5</strong></div>
-  <div style="height:27px;width:1px;background:var(--border)"></div>
-  <div><small>WAVE </small><strong class="wave" id="waveNumber">1</strong></div>
- </div>
-
- <div class="top-right">
-  <button class="icon-btn" id="settingsBtn">⚙</button>
-  <button class="icon-btn" id="pauseBtn">Ⅱ</button>
- </div>
-
- <div class="radar"><canvas id="radarCanvas"></canvas></div>
-
- <div class="score-box">
-  <small>SCORE</small>
-  <div class="score-number" id="score">0000</div>
-  <div class="combo" id="combo">COMBO ×1</div>
- </div>
-
- <div class="target-label" id="targetLabel">SCANNING AREA <span>...</span></div>
- <div class="crosshair"><div class="cross-inner"></div></div>
-
- <div class="bottom-left" id="joystick">
-  <div class="joy-ring"></div>
-  <div class="joy-knob" id="joyKnob"></div>
-  <div class="joy-caption">MOVE</div>
- </div>
-
- <div class="action-controls">
-  <button class="action-small" id="dashBtn">◇<br>DASH</button>
-  <button class="action-main" id="pulseBtn">◎<br>ENERGY</button>
- </div>
-
- <div class="ammo">ENERGY<br><strong id="energy">24</strong> / 24</div>
-
- <div class="bottom-bars">
-  <div class="bar-row">
-   <span class="bar-icon">✚</span>
-   <span id="hpText">100 HP</span>
-   <div class="bar-track"><div class="bar-fill hp-fill" id="hpBar"></div></div>
+<div id="hud">
+ <div id="top">
+  <div id="brand" class="panel">
+   <b>FRONT<span style="color:#75edff">LINE</span></b>
+   <small>SINGLE PLAYER // 01</small>
   </div>
-  <div class="bar-row">
-   <span class="bar-icon">⬡</span>
-   <span>SHIELD</span>
-   <div class="bar-track"><div class="bar-fill shield-fill" id="shieldBar"></div></div>
+  <div id="stats">
+   <div class="stat panel"><small>WAVE</small><b id="wave">01</b></div>
+   <div class="stat panel"><small>SCORE</small><b id="score">0000</b></div>
+   <div class="stat panel"><small>AMMO</small><b id="ammo">24/60</b></div>
+  </div>
+  <div id="topRight">
+   <button class="topbtn" id="sound">SOUND</button>
+   <button class="topbtn" id="pause">Ⅱ</button>
   </div>
  </div>
- <div class="toast" id="toast"></div>
+
+ <div id="targetInfo" class="panel">
+  <small>TARGET ACQUIRED</small>
+  <div id="targetName">SCOUT DRONE</div>
+  <div id="targetHealth"><span id="targetFill"></span></div>
+ </div>
+
+ <div id="cross"><i></i></div>
+ <div id="toast"></div>
+
+ <div id="health">
+  <div class="barline"><span>PLAYER STATUS</span><span id="hpText">100%</span></div>
+  <div class="bar"><span id="hpFill" style="width:100%"></span></div>
+  <div class="barline"><span>ENERGY SHIELD</span><span id="shieldText">100%</span></div>
+  <div class="bar"><span id="shieldFill" style="width:100%"></span></div>
+ </div>
+
+ <div id="bottom">
+  <div id="joy"><div id="knob"></div></div>
+  <div id="actions">
+   <button class="action" id="dash">⚡<small>DASH</small></button>
+   <button class="action" id="reload">↻<small>RELOAD</small></button>
+   <button id="fire">FIRE</button>
+  </div>
+ </div>
+ <div id="mobileHint">MOVE THE JOYSTICK TO AIM</div>
 </div>
 
-<div id="startScreen">
- <div class="modal">
-  <h1>ORBIT <span>AR</span></h1>
-  <p style="letter-spacing:2px">VERSION 0.4 · SOLO ARENA</p>
-  <p>Enter the camera-based holographic arena. Find moving targets, use energy pulses, survive each wave and increase your score.</p>
-  <p id="cameraError"></p>
-  <button class="primary-btn" id="startBtn">START SOLO GAME</button>
-  <p style="font-size:10px">Camera permission required. Play in a safe, stationary place.</p>
+<div id="menu">
+ <div id="card">
+  <div class="logo">FRONT<span>LINE</span></div>
+  <div class="version">ARCADE COMBAT SYSTEM // 001</div>
+  <div class="line"></div>
+  <div class="desc">
+   A single-player sci-fi arcade experience.<br>
+   Acquire targets. Complete waves. Improve your score.
+  </div>
+  <button class="menuBtn primary" id="startDemo">START MISSION</button>
+  <button class="menuBtn" id="startAR">START CAMERA MODE</button>
+  <button class="menuBtn" id="settingsBtn">SETTINGS</button>
+  <div id="notice">Camera unavailable. Try demo mode or check browser permission.</div>
+  <div id="settings">
+   <div class="line"></div>
+   <label>Sound effects <input type="checkbox" id="soundToggle" checked></label>
+   <label>Vibration <input type="checkbox" id="vibrationToggle" checked></label>
+   <label>Show scan effects <input type="checkbox" id="scanToggle" checked></label>
+   <button class="menuBtn" id="backSettings">BACK</button>
+  </div>
+  <div id="menuFooter">
+   FRONTLINE 1.0<br>
+   MOBILE ARCADE PROJECT<br>
+   HIGH SCORE: <span id="high">0</span>
+  </div>
  </div>
 </div>
-
-<div id="pauseScreen">
- <div class="modal">
-  <h1>GAME <span>PAUSED</span></h1>
-  <p>Your solo session is paused.</p>
-  <button class="primary-btn" id="resumeBtn">RESUME</button>
-  <button class="secondary-btn" id="restartBtn">RESTART GAME</button>
- </div>
-</div>
-
-<div id="endScreen">
- <div class="modal">
-  <h1>SESSION <span>COMPLETE</span></h1>
-  <p id="resultText">Final score: 0</p>
-  <button class="primary-btn" id="againBtn">PLAY AGAIN</button>
- </div>
-</div>
-
-<div id="settingsScreen">
- <div class="modal">
-  <h1>GAME <span>SETTINGS</span></h1>
-  <p>Adjust the arena experience.</p>
-  <button class="secondary-btn" id="cameraSwitchBtn">SWITCH CAMERA</button>
-  <button class="secondary-btn" id="soundBtn">SOUND: ON</button>
-  <button class="secondary-btn" id="closeSettingsBtn">CLOSE</button>
- </div>
 </div>
 
 <script>
+(()=>{
 "use strict";
 
 const $=id=>document.getElementById(id);
-const camera=$("camera");
-const canvas=$("gameCanvas");
+const canvas=$("world");
 const ctx=canvas.getContext("2d");
-const radar=$("radarCanvas");
-const rctx=radar.getContext("2d");
+const video=$("cam");
 
+let W=0,H=0,DPR=1;
+let state="menu";
+let cameraMode=false;
 let stream=null;
-let facing="environment";
-let playing=false,paused=false,gameEnded=false;
-let score=0,wave=1,energy=24,hp=100,shield=100;
+let soundOn=true;
+let vibration=true;
+let scanOn=true;
+
+let wave=1;
+let score=0;
+let high=Number(localStorage.getItem("frontline_high")||0);
+let hp=100,shield=100;
+let ammo=24,reserve=60;
 let combo=1,comboTimer=0;
-let targets=[],effects=[];
-let lastFrame=0,spawnClock=0;
-let soundOn=true,audio=null;
-let joystick={active:false,x:0,y:0,id:null};
-let player={x:0,y:0,dash:0};
-let pulseCooldown=0;
-let cameraWidth=0,cameraHeight=0;
-const MAX_TARGETS=5;
+let dashTimer=0,dashCooldown=0;
+let fireHeld=false,lastShot=0;
+let joyX=0,joyY=0,aimX=0,aimY=0;
+let enemies=[];
+let shots=[];
+let particles=[];
+let floating=[];
+let spawnTimer=0;
+let lastTime=0;
+let target=null;
+let audio=null;
+
+$("high").textContent=high;
 
 function resize(){
- const dpr=Math.min(devicePixelRatio||1,1.5);
- canvas.width=Math.floor(innerWidth*dpr);
- canvas.height=Math.floor(innerHeight*dpr);
- canvas.style.width=innerWidth+"px";
- canvas.style.height=innerHeight+"px";
- ctx.setTransform(dpr,0,0,dpr,0,0);
-
- const size=radar.clientWidth;
- radar.width=Math.floor(size*dpr);
- radar.height=Math.floor(size*dpr);
- rctx.setTransform(dpr,0,0,dpr,0,0);
+ W=innerWidth;H=innerHeight;
+ DPR=Math.min(devicePixelRatio||1,1.5);
+ canvas.width=Math.floor(W*DPR);
+ canvas.height=Math.floor(H*DPR);
+ canvas.style.width=W+"px";
+ canvas.style.height=H+"px";
+ ctx.setTransform(DPR,0,0,DPR,0,0);
 }
 addEventListener("resize",resize);
 resize();
 
-async function openCamera(){
- if(!navigator.mediaDevices?.getUserMedia){
-  throw Error("Camera access needs HTTPS and a supported browser.");
- }
- if(stream)stream.getTracks().forEach(t=>t.stop());
- stream=await navigator.mediaDevices.getUserMedia({
-  audio:false,
-  video:{
-   facingMode:{ideal:facing},
-   width:{ideal:1280},
-   height:{ideal:720},
-   frameRate:{ideal:24,max:30}
-  }
- });
- camera.srcObject=stream;
- await camera.play();
-}
-
-function sound(frequency=500,duration=.07){
+function sound(type){
  if(!soundOn)return;
  try{
-  audio ||= new (window.AudioContext||window.webkitAudioContext)();
+  if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();
   if(audio.state==="suspended")audio.resume();
-  const oscillator=audio.createOscillator();
+  const osc=audio.createOscillator();
   const gain=audio.createGain();
-  oscillator.type="sine";
-  oscillator.frequency.value=frequency;
-  gain.gain.setValueAtTime(.08,audio.currentTime);
-  gain.gain.exponentialRampToValueAtTime(.001,audio.currentTime+duration);
-  oscillator.connect(gain);
-  gain.connect(audio.destination);
-  oscillator.start();
-  oscillator.stop(audio.currentTime+duration);
+  osc.connect(gain);gain.connect(audio.destination);
+  const now=audio.currentTime;
+  const settings={
+   shot:[170,75,.08],
+   hit:[500,180,.09],
+   kill:[720,300,.18],
+   reload:[320,420,.12],
+   dash:[100,600,.2],
+   alert:[250,100,.2]
+  }[type]||[300,100,.1];
+  osc.frequency.setValueAtTime(settings[0],now);
+  osc.frequency.exponentialRampToValueAtTime(settings[1],now+settings[2]);
+  gain.gain.setValueAtTime(.10,now);
+  gain.gain.exponentialRampToValueAtTime(.001,now+settings[2]);
+  osc.start(now);osc.stop(now+settings[2]);
  }catch(e){}
 }
 
 function toast(text){
  const el=$("toast");
  el.textContent=text;
- el.classList.add("show");
- clearTimeout(toast.timer);
- toast.timer=setTimeout(()=>el.classList.remove("show"),1100);
+ el.style.opacity=1;
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.opacity=0,1600);
 }
 
-function updateUI(){
+function rand(a,b){return a+Math.random()*(b-a)}
+function clamp(v,a,b){return Math.max(a,Math.min(b,v))}
+function distance(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
+
+function addParticle(x,y,color,count=7){
+ for(let i=0;i<count;i++){
+  particles.push({
+   x,y,
+   vx:rand(-100,100),
+   vy:rand(-100,100),
+   life:rand(.2,.55),
+   max:.55,
+   color,
+   size:rand(1,4)
+  });
+ }
+}
+
+function spawnEnemy(){
+ const side=Math.floor(rand(0,4));
+ let x,y;
+ if(side===0){x=rand(30,W-30);y=H*.18}
+ if(side===1){x=rand(30,W-30);y=H*.75}
+ if(side===2){x=W*.08;y=rand(H*.2,H*.75)}
+ if(side===3){x=W*.92;y=rand(H*.2,H*.75)}
+
+ const e={
+  x,y,
+  size:rand(23,32),
+  hp:2+Math.min(wave,5),
+  max:2+Math.min(wave,5),
+  speed:rand(12,28)+wave*2,
+  phase:rand(0,6),
+  attack:rand(2.5,5),
+  alive:true
+ };
+ enemies.push(e);
+}
+
+function spawnWave(){
+ enemies=[];
+ shots=[];
+ particles=[];
+ const count=3+wave;
+ for(let i=0;i<count;i++)spawnEnemy();
+ $("wave").textContent=String(wave).padStart(2,"0");
+ toast("WAVE "+wave+" STARTED");
+ updateHUD();
+}
+
+function updateHUD(){
  $("score").textContent=String(score).padStart(4,"0");
- $("energy").textContent=energy;
- $("hpText").textContent=hp+" HP";
- $("hpBar").style.width=hp+"%";
- $("shieldBar").style.width=shield+"%";
- $("combo").textContent="COMBO ×"+combo;
- $("targetCount").textContent=(MAX_TARGETS-targets.length)+"/"+MAX_TARGETS;
- $("waveNumber").textContent=wave;
-}
-
-function random(min,max){return Math.random()*(max-min)+min}
-
-function createTarget(){
- if(targets.length>=MAX_TARGETS)return;
- const margin=75;
- targets.push({
-  x:random(margin,innerWidth-margin),
-  y:random(120,innerHeight-140),
-  vx:random(-.5,.5),
-  vy:random(-.4,.4),
-  size:random(18,27),
-  phase:random(0,6),
-  hp:1,
-  alive:true,
-  radarAngle:random(0,Math.PI*2),
-  life:35
- });
- updateUI();
-}
-
-function resetGame(){
- score=0;wave=1;energy=24;hp=100;shield=100;
- combo=1;comboTimer=0;
- targets=[];effects=[];
- spawnClock=0;pulseCooldown=0;
- player={x:0,y:0,dash:0};
- gameEnded=false;paused=false;playing=true;
- for(let i=0;i<3;i++)createTarget();
- updateUI();
- $("pauseScreen").style.display="none";
- $("endScreen").style.display="none";
- $("hud").style.display="block";
- lastFrame=performance.now();
- requestAnimationFrame(loop);
-}
-
-async function startGame(){
- $("startBtn").disabled=true;
- $("startBtn").textContent="CONNECTING...";
- try{
-  await openCamera();
-  $("startScreen").style.display="none";
-  resetGame();
- }catch(err){
-  $("cameraError").textContent=err.message||"Camera permission was not granted.";
-  $("startBtn").disabled=false;
-  $("startBtn").textContent="TRY AGAIN";
+ $("ammo").textContent=ammo+"/"+reserve;
+ $("hpText").textContent=Math.round(hp)+"%";
+ $("shieldText").textContent=Math.round(shield)+"%";
+ $("hpFill").style.width=hp+"%";
+ $("shieldFill").style.width=shield+"%";
+ $("wave").textContent=String(wave).padStart(2,"0");
+ $("high").textContent=high;
+ $("targetInfo").style.opacity=target?"1":".45";
+ if(target){
+  $("targetFill").style.width=(target.hp/target.max*100)+"%";
+ }else{
+  $("targetFill").style.width="100%";
  }
 }
 
-function spawnEffect(x,y,type){
- effects.push({
-  x,y,r:3,life:1,type,
-  max:type==="pulse"?150:65
+function getCross(){
+ return {x:W/2+aimX,y:H/2+aimY};
+}
+
+function findTarget(){
+ const c=getCross();
+ let best=null,dist=Infinity;
+ enemies.forEach(e=>{
+  const d=distance(c,e);
+  if(d<e.size+22&&d<dist){
+   best=e;dist=d;
+  }
  });
+ return best;
 }
 
-function hitTarget(t){
- const index=targets.indexOf(t);
- if(index<0)return;
- targets.splice(index,1);
- spawnEffect(t.x,t.y,"hit");
- score+=100*combo;
- combo=Math.min(combo+1,8);
- comboTimer=3.5;
- sound(720,.09);
- toast("TARGET TAGGED +"+(100*(combo-1)));
- updateUI();
+function shoot(){
+ if(state!=="playing")return;
+ const now=performance.now();
+ if(now-lastShot<170)return;
+ lastShot=now;
 
- if(targets.length===0){
-  wave++;
-  energy=24;
-  shield=Math.min(100,shield+20);
-  hp=Math.min(100,hp+10);
-  toast("WAVE "+wave+" COMPLETE");
-  updateUI();
-  for(let i=0;i<Math.min(3+wave,MAX_TARGETS);i++)createTarget();
- }
-}
-
-function firePulse(){
- if(!playing||paused||gameEnded||pulseCooldown>0)return;
- if(energy<=0){
-  toast("ENERGY EMPTY");
-  sound(140,.1);
+ if(ammo<=0){
+  toast("RELOAD REQUIRED");
+  sound("alert");
   return;
  }
- energy--;
- pulseCooldown=.25;
- const cx=innerWidth/2,cy=innerHeight/2;
- spawnEffect(cx,cy,"pulse");
+ ammo--;
+ sound("shot");
 
- // Check for a target close to the central reticle.
- let nearest=null,dist=Infinity;
- for(const t of targets){
-  const d=Math.hypot(t.x-cx,t.y-cy);
-  if(d<Math.max(65,t.size*2)&&d<dist){
-   nearest=t;dist=d;
+ const c=getCross();
+ target=findTarget();
+
+ shots.push({
+  x:W/2,y:H/2,
+  tx:c.x,ty:c.y,
+  life:.18
+ });
+
+ if(target){
+  target.hp--;
+  sound("hit");
+  addParticle(target.x,target.y,"#75edff",5);
+  floating.push({
+   x:target.x,y:target.y-25,
+   text:"HIT",life:.5
+  });
+  if(target.hp<=0){
+   const killed=target;
+   const points=100*combo;
+   score+=points;
+   combo=Math.min(8,combo+1);
+   comboTimer=4;
+   enemies=enemies.filter(e=>e!==killed);
+   addParticle(killed.x,killed.y,"#ff536d",20);
+   floating.push({
+    x:killed.x,y:killed.y,
+    text:"+"+points,life:1
+   });
+   target=null;
+   sound("kill");
+   toast("TARGET CLEARED  +"+points);
+   if(enemies.length===0){
+    wave++;
+    score+=200;
+    setTimeout(()=>{
+     if(state==="playing")spawnWave();
+    },900);
+   }
   }
  }
- if(nearest)hitTarget(nearest);
- else{
-  combo=1;comboTimer=0;
-  toast("ENERGY PULSE");
-  sound(360,.06);
- }
- updateUI();
+ updateHUD();
+}
+
+function reload(){
+ if(state!=="playing")return;
+ if(ammo>=24){toast("MAGAZINE FULL");return}
+ if(reserve<=0){toast("NO RESERVE AMMO");return}
+ const amount=Math.min(24-ammo,reserve);
+ ammo+=amount;
+ reserve-=amount;
+ sound("reload");
+ toast("RELOADED");
+ updateHUD();
 }
 
 function dash(){
- if(!playing||paused||gameEnded)return;
- if(player.dash>0)return;
- player.dash=1;
- spawnEffect(innerWidth/2,innerHeight/2,"dash");
- toast("ENERGY DASH");
- sound(280,.12);
+ if(state!=="playing")return;
+ if(dashCooldown>0){toast("DASH RECHARGING");return}
+ dashTimer=1;
+ dashCooldown=5;
+ shield=Math.min(100,shield+20);
+ sound("dash");
+ if(vibration&&navigator.vibrate)navigator.vibrate(35);
+ addParticle(W/2,H/2,"#75edff",22);
+ toast("ENERGY BOOST");
+ updateHUD();
 }
 
-function reloadEnergy(){
- if(!playing||paused||gameEnded)return;
- if(energy===24){toast("ENERGY FULL");return}
- const amount=Math.min(8,24-energy);
- energy+=amount;
- sound(500,.1);
- toast("ENERGY RESTORED");
- updateUI();
+function damage(amount){
+ if(dashTimer>0)return;
+ if(shield>0){
+  shield=Math.max(0,shield-amount);
+ }else{
+  hp=Math.max(0,hp-amount*.55);
+ }
+ if(hp<=0)gameOver();
+ updateHUD();
 }
 
-function drawTarget(t,time){
- const bob=Math.sin(time*.002+t.phase)*7;
- const x=t.x,y=t.y+bob,r=t.size;
- ctx.save();
- ctx.translate(x,y);
- ctx.shadowBlur=18;
- ctx.shadowColor="#ff526c";
- ctx.strokeStyle="#ff627d";
- ctx.lineWidth=2;
- ctx.beginPath();
- ctx.arc(0,0,r,0,Math.PI*2);
- ctx.stroke();
-
- ctx.strokeStyle="rgba(255,150,165,.85)";
- ctx.lineWidth=1;
- ctx.beginPath();
- ctx.arc(0,0,r*.6,0,Math.PI*2);
- ctx.stroke();
-
- ctx.fillStyle="rgba(255,60,90,.3)";
- ctx.beginPath();
- ctx.arc(0,0,r*.32,0,Math.PI*2);
- ctx.fill();
-
- ctx.fillStyle="#fff";
- ctx.shadowBlur=12;
- ctx.beginPath();
- ctx.arc(0,0,3,0,Math.PI*2);
- ctx.fill();
-
- ctx.shadowBlur=0;
- ctx.strokeStyle="#ff7188";
- ctx.lineWidth=2;
- const a=r+9;
- const l=8;
- ctx.beginPath();
- ctx.moveTo(-a,-a+l);ctx.lineTo(-a,-a);ctx.lineTo(-a+l,-a);
- ctx.moveTo(a-l,-a);ctx.lineTo(a,-a);ctx.lineTo(a,-a+l);
- ctx.moveTo(-a,a-l);ctx.lineTo(-a,a);ctx.lineTo(-a+l,a);
- ctx.moveTo(a-l,a);ctx.lineTo(a,a);ctx.lineTo(a,a-l);
- ctx.stroke();
-
- ctx.fillStyle="#fff";
- ctx.font="10px Arial";
- ctx.textAlign="center";
- ctx.fillText("DRONE",0,-r-17);
- ctx.restore();
+function gameOver(){
+ state="over";
+ fireHeld=false;
+ high=Math.max(high,score);
+ localStorage.setItem("frontline_high",high);
+ $("high").textContent=high;
+ showMenu(`
+  <div class="logo">MISSION <span>ENDED</span></div>
+  <div class="version">OPERATION COMPLETE</div>
+  <div class="line"></div>
+  <div class="desc">
+   FINAL SCORE<br>
+   <strong style="font-size:30px;color:#75edff">${score}</strong><br><br>
+   WAVE REACHED: ${wave}<br>
+   BEST SCORE: ${high}
+  </div>
+  <button class="menuBtn primary" id="again">RESTART MISSION</button>
+  <button class="menuBtn" id="home">MAIN MENU</button>
+ `);
+ $("again").onclick=()=>startGame(cameraMode);
+ $("home").onclick=mainMenu;
 }
 
-function drawEffects(){
- for(let i=effects.length-1;i>=0;i--){
-  const e=effects[i];
-  e.r+=e.type==="pulse"?10:5;
-  e.life-=.035;
-  ctx.save();
-  ctx.globalAlpha=Math.max(0,e.life);
-  ctx.strokeStyle=e.type==="hit"?"#ff7188":"#55eaff";
-  ctx.lineWidth=e.type==="pulse"?3:2;
-  ctx.shadowBlur=15;
-  ctx.shadowColor=ctx.strokeStyle;
-  ctx.beginPath();
-  ctx.arc(e.x,e.y,e.r,0,Math.PI*2);
-  ctx.stroke();
-  ctx.restore();
-  if(e.life<=0||e.r>e.max)effects.splice(i,1);
+function showMenu(html){
+ $("menu").style.display="flex";
+ $("hud").style.display="none";
+ $("card").innerHTML=html;
+}
+
+function startGame(ar){
+ cameraMode=ar;
+ state="playing";
+ wave=1;score=0;
+ hp=100;shield=100;
+ ammo=24;reserve=60;
+ combo=1;comboTimer=0;
+ dashTimer=0;dashCooldown=0;
+ aimX=0;aimY=0;
+ target=null;
+ $("menu").style.display="none";
+ $("hud").style.display="block";
+ $("cam").style.display=ar?"block":"none";
+ $("shade").style.background=ar?
+ "linear-gradient(180deg,#02050b55,transparent 35%,transparent 75%,#02050b66)":
+ "radial-gradient(ellipse at center,#1c3043 0%,#101b29 55%,#080e18 100%)";
+ spawnWave();
+ updateHUD();
+ toast(ar?"CAMERA MODE ACTIVE":"DEMO MODE ACTIVE");
+}
+
+async function startCamera(){
+ $("notice").style.display="none";
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+  $("notice").style.display="block";return;
+ }
+ try{
+  stream=await navigator.mediaDevices.getUserMedia({
+   video:{facingMode:{ideal:"environment"}},
+   audio:false
+  });
+  video.srcObject=stream;
+  await video.play();
+  startGame(true);
+ }catch(e){
+  $("notice").style.display="block";
  }
 }
 
-function drawRadar(){
- const w=radar.clientWidth,h=radar.clientHeight,cx=w/2,cy=h/2,r=w*.43;
- rctx.clearRect(0,0,w,h);
- rctx.strokeStyle="rgba(100,225,255,.25)";
- rctx.lineWidth=1;
- for(let i=1;i<=3;i++){
-  rctx.beginPath();rctx.arc(cx,cy,r*i/3,0,Math.PI*2);rctx.stroke();
+function stopCamera(){
+ if(stream){
+  stream.getTracks().forEach(t=>t.stop());
+  stream=null;
  }
- rctx.beginPath();rctx.moveTo(cx,0);rctx.lineTo(cx,h);
- rctx.moveTo(0,cy);rctx.lineTo(w,cy);rctx.stroke();
-
- const sweep=(performance.now()*.0008)%(Math.PI*2);
- rctx.save();
- rctx.translate(cx,cy);
- rctx.rotate(sweep);
- rctx.fillStyle="rgba(80,220,255,.12)";
- rctx.beginPath();rctx.moveTo(0,0);rctx.arc(0,0,r,-.18,.18);rctx.closePath();rctx.fill();
- rctx.restore();
-
- targets.forEach(t=>{
-  const dx=(t.x-innerWidth/2)/innerWidth;
-  const dy=(t.y-innerHeight/2)/innerHeight;
-  const px=cx+dx*w*1.5,py=cy+dy*h*1.5;
-  rctx.fillStyle="#ff526c";
-  rctx.beginPath();rctx.arc(
-   Math.max(5,Math.min(w-5,px)),
-   Math.max(5,Math.min(h-5,py)),3,0,Math.PI*2
-  );rctx.fill();
- });
- rctx.fillStyle="#65eaff";
- rctx.beginPath();rctx.arc(cx,cy,4,0,Math.PI*2);rctx.fill();
+ video.srcObject=null;
+ video.style.display="none";
 }
 
-function update(dt,time){
- spawnClock+=dt;
- if(spawnClock>2.5&&targets.length<MAX_TARGETS){
-  spawnClock=0;createTarget();
- }
- if(comboTimer>0){
-  comboTimer-=dt;
-  if(comboTimer<=0){combo=1;updateUI()}
- }
- if(pulseCooldown>0)pulseCooldown-=dt;
- if(player.dash>0)player.dash-=dt*1.8;
-
- targets.forEach(t=>{
-  t.x+=t.vx*(1+wave*.08);
-  t.y+=t.vy*(1+wave*.08);
-  if(t.x<35||t.x>innerWidth-35)t.vx*=-1;
-  if(t.y<90||t.y>innerHeight-100)t.vy*=-1;
-  t.phase+=dt;
-  t.life-=dt;
-
-  // Targets remain virtual and cannot interact with real people or objects.
-  if(t.life<=0){
-   t.life=35;
-   t.x=random(65,innerWidth-65);
-   t.y=random(120,innerHeight-130);
-  }
- });
+function mainMenu(){
+ stopCamera();
+ cameraMode=false;
+ state="menu";
+ fireHeld=false;
+ $("hud").style.display="none";
+ $("cam").style.display="none";
+ $("shade").style.background="";
+ showMenu(`
+  <div class="logo">FRONT<span>LINE</span></div>
+  <div class="version">ARCADE COMBAT SYSTEM // 001</div>
+  <div class="line"></div>
+  <div class="desc">
+   A single-player sci-fi arcade experience.<br>
+   Acquire targets. Complete waves. Improve your score.
+  </div>
+  <button class="menuBtn primary" id="startDemo">START MISSION</button>
+  <button class="menuBtn" id="startAR">START CAMERA MODE</button>
+  <button class="menuBtn" id="settingsBtn">SETTINGS</button>
+  <div id="notice" style="display:none;color:#ff9ba9;font-size:10px;margin-top:10px">Camera unavailable. Try demo mode.</div>
+  <div id="menuFooter">
+   FRONTLINE 1.0<br>
+   MOBILE ARCADE PROJECT<br>
+   HIGH SCORE: <span id="high">${high}</span>
+  </div>
+ `);
+ $("startDemo").onclick=()=>startGame(false);
+ $("startAR").onclick=startCamera;
+ $("settingsBtn").onclick=showSettings;
 }
 
-function loop(time){
- if(!playing||paused||gameEnded)return;
- const dt=Math.min((time-lastFrame)/1000,.04);
- lastFrame=time;
-
- ctx.clearRect(0,0,innerWidth,innerHeight);
- update(dt,time);
-
- targets.forEach(t=>drawTarget(t,time));
- drawEffects();
- drawRadar();
-
- $("targetLabel").innerHTML="HOLOGRAM DETECTION <span>"+targets.length+" ACTIVE</span>";
-
- requestAnimationFrame(loop);
+function showSettings(){
+ $("card").innerHTML=`
+ <div class="logo">SETTINGS</div>
+ <div class="line"></div>
+ <label style="display:flex;justify-content:space-between;padding:12px;font-size:12px">
+ Sound effects <input type="checkbox" id="sToggle" ${soundOn?"checked":""}>
+ </label>
+ <label style="display:flex;justify-content:space-between;padding:12px;font-size:12px">
+ Vibration <input type="checkbox" id="vToggle" ${vibration?"checked":""}>
+ </label>
+ <label style="display:flex;justify-content:space-between;padding:12px;font-size:12px">
+ Scan effects <input type="checkbox" id="scanToggle" ${scanOn?"checked":""}>
+ </label>
+ <button class="menuBtn primary" id="saveSettings">SAVE SETTINGS</button>
+ <button class="menuBtn" id="settingsBack">BACK</button>
+ `;
+ $("saveSettings").onclick=()=>{
+  soundOn=$("sToggle").checked;
+  vibration=$("vToggle").checked;
+  scanOn=$("scanToggle").checked;
+  $("scan").style.display=scanOn?"block":"none";
+  toast("SETTINGS SAVED");
+  mainMenu();
+ };
+ $("settingsBack").onclick=mainMenu;
 }
 
 function pauseGame(){
- if(!playing||gameEnded)return;
- paused=true;
- $("pauseScreen").style.display="flex";
-}
-function resumeGame(){
- paused=false;
- $("pauseScreen").style.display="none";
- lastFrame=performance.now();
- requestAnimationFrame(loop);
-}
-function finishGame(){
- gameEnded=true;playing=false;
- $("endScreen").style.display="flex";
- $("resultText").textContent="Final score: "+score+" · Wave reached: "+wave;
-}
-
-function setHealth(value){
- hp=Math.max(0,Math.min(100,value));
- updateUI();
- if(hp===0)finishGame();
-}
-
-function setupJoystick(){
- const base=$("joystick"),knob=$("joyKnob");
- function move(e){
-  if(!joystick.active||e.pointerId!==joystick.id)return;
-  const rect=base.getBoundingClientRect();
-  const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
-  let dx=e.clientX-cx,dy=e.clientY-cy;
-  const max=rect.width*.32;
-  const len=Math.hypot(dx,dy);
-  if(len>max){dx=dx/len*max;dy=dy/len*max}
-  joystick.x=dx/max;joystick.y=dy/max;
-  knob.style.left=`calc(50% + ${dx}px)`;
-  knob.style.top=`calc(50% + ${dy}px)`;
- }
- function end(e){
-  if(!joystick.active||e.pointerId!==joystick.id)return;
-  joystick.active=false;joystick.x=0;joystick.y=0;joystick.id=null;
-  knob.style.left="50%";knob.style.top="50%";
- }
- base.addEventListener("pointerdown",e=>{
-  if(!playing||paused)return;
-  joystick.active=true;joystick.id=e.pointerId;
-  base.setPointerCapture(e.pointerId);
-  move(e);
- });
- base.addEventListener("pointermove",move);
- base.addEventListener("pointerup",end);
- base.addEventListener("pointercancel",end);
+ if(state!=="playing")return;
+ state="paused";
+ fireHeld=false;
+ showMenu(`
+  <div class="logo">PAUSED</div>
+  <div class="version">MISSION SUSPENDED</div>
+  <div class="line"></div>
+  <div class="desc">SCORE ${score} · WAVE ${wave}</div>
+  <button class="menuBtn primary" id="resume">RESUME</button>
+  <button class="menuBtn" id="restart">RESTART</button>
+  <button class="menuBtn" id="exit">MAIN MENU</button>
+ `);
+ $("resume").onclick=()=>{
+  state="playing";
+  $("menu").style.display="none";
+  $("hud").style.display="block";
+ };
+ $("restart").onclick=()=>startGame(cameraMode);
+ $("exit").onclick=mainMenu;
 }
 
-$("startBtn").addEventListener("click",startGame);
-$("pauseBtn").addEventListener("click",pauseGame);
-$("resumeBtn").addEventListener("click",resumeGame);
-$("restartBtn").addEventListener("click",resetGame);
-$("againBtn").addEventListener("click",resetGame);
-$("pulseBtn").addEventListener("click",firePulse);
-$("dashBtn").addEventListener("click",dash);
-$("settingsBtn").addEventListener("click",()=>{
- if(playing&&!paused)pauseGame();
- $("settingsScreen").style.display="flex";
+// Joystick controls
+const joy=$("joy"),knob=$("knob");
+let pointer=null;
+
+joy.addEventListener("pointerdown",e=>{
+ if(state!=="playing")return;
+ pointer=e.pointerId;
+ joy.setPointerCapture(pointer);
+ moveJoy(e);
 });
-$("closeSettingsBtn").addEventListener("click",()=>{
- $("settingsScreen").style.display="none";
- if(playing&&!gameEnded)resumeGame();
+
+joy.addEventListener("pointermove",e=>{
+ if(e.pointerId===pointer)moveJoy(e);
 });
-$("cameraSwitchBtn").addEventListener("click",async()=>{
- facing=facing==="environment"?"user":"environment";
- try{await openCamera();toast("CAMERA SWITCHED")}
- catch(e){toast("CAMERA SWITCH FAILED")}
+
+function moveJoy(e){
+ const r=joy.getBoundingClientRect();
+ const dx=(e.clientX-r.left-r.width/2)/(r.width*.34);
+ const dy=(e.clientY-r.top-r.height/2)/(r.height*.34);
+ joyX=clamp(dx,-1,1);
+ joyY=clamp(dy,-1,1);
+ knob.style.left=(50+joyX*28)+"%";
+ knob.style.top=(50+joyY*28)+"%";
+ aimX=clamp(aimX+joyX*7,-W*.22,W*.22);
+ aimY=clamp(aimY+joyY*7,-H*.20,H*.20);
+}
+
+function endJoy(e){
+ if(e.pointerId!==pointer)return;
+ pointer=null;
+ joyX=0;joyY=0;
+ knob.style.left="50%";
+ knob.style.top="50%";
+}
+joy.addEventListener("pointerup",endJoy);
+joy.addEventListener("pointercancel",endJoy);
+
+$("fire").addEventListener("pointerdown",e=>{
+ e.preventDefault();
+ fireHeld=true;
+ shoot();
 });
-$("soundBtn").addEventListener("click",()=>{
+addEventListener("pointerup",()=>fireHeld=false);
+addEventListener("pointercancel",()=>fireHeld=false);
+
+$("reload").onclick=reload;
+$("dash").onclick=dash;
+$("pause").onclick=pauseGame;
+$("sound").onclick=()=>{
  soundOn=!soundOn;
- $("soundBtn").textContent="SOUND: "+(soundOn?"ON":"OFF");
-});
-$("energy").addEventListener("click",reloadEnergy);
-$("pulseBtn").addEventListener("contextmenu",e=>e.preventDefault());
-setupJoystick();
+ $("sound").textContent=soundOn?"SOUND":"MUTED";
+};
 
-let lastTap=0;
-$("hud").addEventListener("pointerdown",e=>{
- if(e.target.closest("button")||e.target.closest("#joystick"))return;
- const now=Date.now();
- if(now-lastTap<280)reloadEnergy();
- lastTap=now;
+$("startDemo").onclick=()=>startGame(false);
+$("startAR").onclick=startCamera;
+$("settingsBtn").onclick=showSettings;
+
+addEventListener("keydown",e=>{
+ if(e.key===" "){fireHeld=true;shoot()}
+ if(e.key.toLowerCase()==="r")reload();
+ if(e.key==="Escape")pauseGame();
+});
+addEventListener("keyup",e=>{
+ if(e.key===" ")fireHeld=false;
 });
 
-document.addEventListener("visibilitychange",()=>{
- if(document.hidden&&playing&&!paused)pauseGame();
-});
-window.addEventListener("pagehide",()=>{
- if(stream)stream.getTracks().forEach(t=>t.stop());
-});
+// Drawing
+function background(dt){
+ if(cameraMode){
+  return;
+ }
+ ctx.fillStyle="#0c1826";
+ ctx.fillRect(0,0,W,H);
+
+ // distant atmosphere
+ const g=ctx.createRadialGradient(W*.5,H*.4,10,W*.5,H*.4,W*.7);
+ g.addColorStop(0,"#24394c");
+ g.addColorStop(1,"#080e18");
+ ctx.fillStyle=g;
+ ctx.fillRect(0,0,W,H);
+
+ // floor grid
+ ctx.strokeStyle="#75edff0b";
+ ctx.lineWidth=1;
+ const horizon=H*.67;
+ for(let i=0;i<12;i++){
+  const y=horizon+i*i*2.3;
+  ctx.beginPath();
+  ctx.moveTo(0,y);
+  ctx.lineTo(W,y);
+  ctx.stroke();
+ }
+ for(let i=-8;i<=8;i++){
+  ctx.beginPath();
+  ctx.moveTo(W/2+i*8,horizon);
+  ctx.lineTo(W/2+i*W/5,H);
+  ctx.stroke();
+ }
+ // ambient lights
+ for(let i=0;i<5;i++){
+  const x=W*(i+1)/6;
+  ctx.fillStyle="#75edff09";
+  ctx.fillRect(x-1,0,2,H);
+ }
+}
+
+function drawEnemy(e,t){
+ const pulse=1+Math.sin(t*3+e.phase)*.07;
+ const r=e.size*pulse;
+ ctx.save();
+ ctx.translate(e.x,e.y);
+ ctx.shadowBlur=20;
+ ctx.shadowColor="#ff536d";
+ const grad=ctx.createRadialGradient(-r*.3,-r*.4,2,0,0,r);
+ grad.addColorStop(0,"#ffb3be");
+ grad.addColorStop(.35,"#ff536d");
+ grad.addColorStop(1,"#63172d");
+ ctx.fillStyle=grad;
+ ctx.beginPath();
+ ctx.arc(0,0,r,0,Math.PI*2);
+ ctx.fill();
+ ctx.shadowBlur=0;
+ ctx.strokeStyle="#ff9cac";
+ ctx.lineWidth=2;
+ ctx.stroke();
+
+ // fictional drone markings
+ ctx.strokeStyle="#ffffff99";
+ ctx.lineWidth=2;
+ ctx.beginPath();
+ ctx.arc(0,0,r*.6,0,Math.PI*2);
+ ctx.stroke();
+ ctx.fillStyle="#fff";
+ ctx.beginPath();
+ ctx.arc(0,0,r*.18,0,Math.PI*2);
+ ctx.fill();
+
+ // health
+ ctx.fillStyle="#ffffff30";
+ ctx.fillRect(-r,-r-12,r*2,4);
+ ctx.fillStyle="#ff536d";
+ ctx.fillRect(-r,-r-12,r*2*(e.hp/e.max),4);
+ ctx.restore();
+}
+
+function drawCross(){
+ const c=getCross();
+ target=findTarget();
+ const el=$("cross");
+ el.style.left=c.x+"px";
+ el.style.top=c.y+"px";
+ el.classList.toggle("locked",!!target);
+ if(target){
+  $("targetName").textContent="DRONE "+String(enemies.indexOf(target)+1).padStart(2,"0");
+ }else{
+  $("targetName").textContent="SEARCHING";
+ }
+}
+
+function drawEffects(dt){
+ shots.forEach(s=>{
+  ctx.strokeStyle="#75edff";
+  ctx.shadowBlur=12;
+  ctx.shadowColor="#75edff";
+  ctx.lineWidth=3;
+  ctx.beginPath();
+  ctx.moveTo(s.x,s.y);
+  ctx.lineTo(s.tx,s.ty);
+  ctx.stroke();
+  ctx.shadowBlur=0;
+ });
+ particles.forEach(p=>{
+  ctx.globalAlpha=clamp(p.life/p.max,0,1);
+  ctx.fillStyle=p.color;
+  ctx.beginPath();
+  ctx.arc(p.x,p.y,p.size,0,Math.PI*2);
+  ctx.fill();
+ });
+ ctx.globalAlpha=1;
+
+ floating.forEach(f=>{
+  ctx.globalAlpha=clamp(f.life,0,1);
+  ctx.fillStyle="#75edff";
+  ctx.font="bold 13px Arial";
+  ctx.textAlign="center";
+  ctx.fillText(f.text,f.x,f.y);
+ });
+ ctx.globalAlpha=1;
+}
+
+function update(dt,t){
+ if(state!=="playing")return;
+
+ if(fireHeld)shoot();
+
+ // Target movement
+ enemies.forEach(e=>{
+  e.x+=Math.sin(t*1.1+e.phase)*e.speed*dt;
+  e.y+=Math.cos(t*.8+e.phase)*e.speed*.45*dt;
+  e.x=clamp(e.x,30,W-30);
+  e.y=clamp(e.y,H*.17,H*.72);
+
+  e.attack-=dt;
+  if(e.attack<=0){
+   e.attack=rand(3,5);
+   damage(5);
+  }
+ });
+
+ shots.forEach(s=>s.life-=dt);
+ shots=shots.filter(s=>s.life>0);
+
+ particles.forEach(p=>{
+  p.x+=p.vx*dt;
+  p.y+=p.vy*dt;
+  p.life-=dt;
+ });
+ particles=particles.filter(p=>p.life>0);
+
+ floating.forEach(f=>{
+  f.y-=25*dt;
+  f.life-=dt;
+ });
+ floating=floating.filter(f=>f.life>0);
+
+ if(comboTimer>0){
+  comboTimer-=dt;
+  if(comboTimer<=0)combo=1;
+ }
+
+ if(dashTimer>0)dashTimer-=dt;
+ if(dashCooldown>0)dashCooldown-=dt;
+
+ if(shield<100&&dashTimer<=0){
+  shield=Math.min(100,shield+2*dt);
+ }
+}
+
+function render(t){
+ const dt=Math.min(.04,(t-lastTime)/1000||.016);
+ lastTime=t;
+ update(dt,t/1000);
+
+ ctx.clearRect(0,0,W,H);
+ background(dt);
+
+ if(state==="playing"||state==="paused"){
+  enemies.forEach(e=>drawEnemy(e,t/1000));
+  drawEffects(dt);
+  if(state==="playing")drawCross();
+ }
+ requestAnimationFrame(render);
+}
+
+// Fullscreen helper
+function fullscreen(){
+ const el=document.documentElement;
+ if(!document.fullscreenElement&&el.requestFullscreen){
+  el.requestFullscreen().catch(()=>{});
+ }
+}
+
+// Start
+$("startDemo").onclick=()=>{fullscreen();startGame(false)};
+$("startAR").onclick=()=>{fullscreen();startCamera()};
+
+$("scan").style.display="block";
+updateHUD();
+requestAnimationFrame(render);
+
+})();
 </script>
 </body>
 </html>
